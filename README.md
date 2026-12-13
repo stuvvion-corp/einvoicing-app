@@ -1,47 +1,43 @@
-This is a Kotlin Multiplatform project targeting Android, iOS, Web.
+# STUVVION Facturación — cliente Kotlin Multiplatform
 
-* [/iosApp](./iosApp/iosApp) contains an iOS application. Even if you’re sharing your UI with Compose Multiplatform,
-  you need this entry point for your iOS app. This is also where you should add SwiftUI code for your project.
+Frontend de facturación electrónica con la misma arquitectura que `stuvvion-corp/manager`: lógica compartida en Kotlin y una UI nativa por plataforma.
+Repositorio independiente del backend (`stuvvion-corp/einvoicing`).
 
-* [/sharedLogic](./sharedLogic/src) is for the code that will be shared between app targets in the project.
-  The most important subfolder is [commonMain](./sharedLogic/src/commonMain/kotlin). If preferred, you
-  can add code to the platform-specific folders here too.
+| Módulo | Contenido |
+|---|---|
+| `sharedLogic` | Ktor + kotlinx.serialization: sesión, HTTP autenticado, contratos de `/api/v1` (emisores, comprobantes, facturas, anulación, contactos, catálogo, contingencia), cálculo exacto de totales (`InvoiceMath`, mismo criterio que `InvoiceCalculator`), clave de idempotencia y carga del certificado `.p12`. Targets Android, iOS (framework `SharedLogic`) y JS (librería npm `sharedLogic` con `.d.ts`). |
+| `sharedUI` | Compose Multiplatform (Android): inicio/contingencia, nueva factura, comprobantes y detalle (reintento, XML, anulación), contactos, catálogo, emisores, ajustes. |
+| `iosApp` | Proyecto Xcode (pantalla provisional). |
+| `androidApp` | Shell Android con flavors `dev`/`qa`/`prod`. |
+| `webApp` | React + TypeScript + Vite (shadcn): mismas pantallas + RIDE (iframe aislado), exportación CSV y carga del certificado. |
 
-* [/sharedUI](./sharedUI/src) is for code that will be shared across your Compose Multiplatform applications.
-  It contains several subfolders:
-  - [commonMain](./sharedUI/src/commonMain/kotlin) is for code that’s common for all targets.
-  - Other folders are for Kotlin code that will be compiled for only the platform indicated in the folder name.
-    For example, if you want to use Apple’s CoreCrypto for the iOS part of your Kotlin app,
-    the [iosMain](./sharedUI/src/iosMain/kotlin) folder would be the right place for such calls.
-    Similarly, if you want to edit the Desktop (JVM) specific part, the [jvmMain](./sharedUI/src/jvmMain/kotlin)
-    folder is the appropriate location.
+## Identidad
+El backend **no autentica**: la persona inicia sesión contra Management (`/api/v1/tenant/auth/*`) y el cliente envía ese Bearer a la API
+de facturación, que lo valida por JWKS. OWNER administra (emisores, certificado, anulación); MEMBER emite y consulta. La UI oculta acciones
+según `role` del token; el backend vuelve a autorizar.
 
-* [/webApp](./webApp) contains a React web application. It uses the Kotlin/JS library produced
-  by the [sharedLogic](./sharedLogic) module.
+| Variable | Qué es |
+|---|---|
+| `authBaseUrl` / `VITE_STUVVION_AUTH_BASE_URL` | Management API |
+| `apiBaseUrl` / `VITE_STUVVION_API_BASE_URL` | API de facturación. En web, vacío = mismo origen |
 
-### Running the apps
+La API de facturación rechaza `OPTIONS` (sin CORS): la web debe servirse en el mismo origen que `/api` (proxy inverso). En desarrollo,
+Vite reenvía `/api` a `http://localhost:8083`. El origen web debe estar en `CORS_ALLOWED_ORIGINS` de Management.
 
-Use the run configurations provided by the run widget in your IDE's toolbar. You can also use these commands and options:
+## Emisión
+`POST /api/v1/invoices` con `Idempotency-Key` (UUID v4 por intento; el mismo contenido reutiliza la clave al reintentar). Responde 202 y el
+envío al SRI es asíncrono: el detalle consulta cada 5 s hasta un estado final. Los importes se envían como números JSON exactos (sin `Double`).
+Un pago por el total calculado. Las formas de pago (01, 16, 19, 20) están por validar con la ficha técnica vigente; se acepta cualquier código de 2 dígitos.
 
-- Android app: `./gradlew :androidApp:assembleDebug`
-- Web app:
-  1. Install [Node.js](https://nodejs.org/en/download) (which includes `npm`)
-  2. Build and run the web application:
-     ```shell
-     npm run build:shared
-     npm install
-     npm run start
-     ```
-- iOS app: open the [/iosApp](./iosApp) directory in Xcode and run it from there.
+## Comandos
+```bash
+./gradlew :sharedLogic:allTests          # pruebas de la lógica compartida
+./gradlew :androidApp:assembleDevDebug   # APK de desarrollo (requiere Android SDK)
+npm install && npm start                 # web en http://localhost:8093 (compila sharedLogic JS primero)
+npm run build                            # build web de producción
+```
 
-### Running tests
-
-Use the run button in your IDE's editor gutter, or run tests using Gradle tasks:
-
-- Android tests: `./gradlew :sharedUI:testAndroidHostTest :sharedLogic:testAndroidHostTest`
-- Web tests: `./gradlew :sharedLogic:jsTest`
-- iOS tests: `./gradlew :sharedLogic:iosSimulatorArm64Test`
-
----
-
-Learn more about [Kotlin Multiplatform](https://www.jetbrains.com/help/kotlin-multiplatform-dev/get-started.html)…
+## Pendiente
+- `iosApp` (SwiftUI): el proyecto Xcode existe con una pantalla provisional; `sharedLogic` ya exporta `createIosSession(authBaseUrl, apiBaseUrl, env)` e `IosApiGateway`, falta la app.
+- Pantallas de notas de crédito/débito, retenciones, guías y liquidaciones (los endpoints existen en `VoucherController`).
+- En Android, el RIDE y la carga del `.p12` se hacen desde la web.

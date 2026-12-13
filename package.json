@@ -9,6 +9,8 @@
   "scripts": {
     "build:shared": "./gradlew :sharedLogic:jsBrowserDevelopmentLibraryDistribution",
     "build": "npm run build:shared && npm run build -w webApp",
-    "start": "npm run build:shared && npm run start -w webApp"
+    "start": "npm run build:shared && npm run start -w webApp",
+    "start:qa": "npm run build:shared && npm run start:qa -w webApp",
+    "build:qa": "npm run build:shared && npm run build:qa -w webApp"
   }
 }

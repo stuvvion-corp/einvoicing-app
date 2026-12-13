@@ -10,11 +10,7 @@ plugins {
 kotlin {
     android {
         namespace = "org.stuvvion.einvoicing_app.sharedUI"
-        compileSdk {
-            version = release(libs.versions.android.compileSdk.get().toInt()) {
-                minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
-            }
-        }
+        compileSdk = libs.versions.android.compileSdk.get().toInt()
         minSdk = libs.versions.android.minSdk.get().toInt()
         compilerOptions {
             jvmTarget = JvmTarget.JVM_11
@@ -38,6 +34,7 @@ kotlin {
         }
         commonMain.dependencies {
             api(project(":sharedLogic"))
+            implementation(libs.kotlinx.datetime)
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
             implementation(libs.compose.material3)

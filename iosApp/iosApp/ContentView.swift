@@ -1,27 +1,15 @@
 import SwiftUI
-import SharedLogic
 
+/// La app iOS (SwiftUI) aún no está implementada. sharedLogic ya exporta createIosSession(authBaseUrl:apiBaseUrl:environment:)
+/// e IosApiGateway para construirla; mientras tanto se usan las apps Android y Web.
 struct ContentView: View {
-    @State private var showContent = false
     var body: some View {
-        VStack {
-            Button("Click me!") {
-                withAnimation {
-                    showContent = !showContent
-                }
-            }
-
-            if showContent {
-                VStack(spacing: 16) {
-                    Image(systemName: "swift")
-                        .font(.system(size: 200))
-                        .foregroundColor(.accentColor)
-                    Text("SwiftUI: \(Greeting().greet())")
-                }
-                .transition(.move(edge: .top).combined(with: .opacity))
-            }
+        VStack(spacing: 12) {
+            Text("STUVVION Facturación").font(.title2).bold()
+            Text("La app para iOS está en desarrollo. Usa la versión web o Android.")
+                .multilineTextAlignment(.center)
+                .foregroundColor(.secondary)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .padding()
     }
 }
