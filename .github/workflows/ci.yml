@@ -1,0 +1,27 @@
+# Compila la web (Gradle sharedLogic JS → npm workspaces → Vite) y construye la imagen; no publica nada.
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22', cache: npm }
+      - uses: gradle/actions/setup-gradle@v4
+      - run: chmod +x gradlew && ./gradlew :sharedLogic:allTests :sharedLogic:jsBrowserDevelopmentLibraryDistribution --console=plain
+      - run: npm ci
+      - run: npm run build -w webApp
+      - run: test -f webApp/dist/index.html
+      - run: docker build -t einvoicing-web:ci .
