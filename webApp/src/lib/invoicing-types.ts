@@ -49,3 +49,18 @@ export interface Totals {
     lineNets: string[]; subtotal: string; discount: string; tip: string; total: string;
     taxes: Array<{ rate: string; label: string; base: string; amount: string }>;
 }
+
+export type ObservabilityPeriod = '24h' | '7d' | '30d';
+export interface DocumentTotals { total: number; authorized: number; rejected: number; failed: number; inProgress: number; authorizationRate: number | null }
+export interface ObservabilityOverview {
+    period: ObservabilityPeriod; from: string; documents: DocumentTotals; previous: DocumentTotals;
+    authorizationTime: { p50Seconds: number | null; p95Seconds: number | null };
+    series: Array<{ at: string; total: number; authorized: number; rejected: number }>;
+    rejections: Array<{ code: string | null; message: string; count: number }>;
+    certificates: Array<{ issuerId: string; legalName: string; notAfter: string; daysLeft: number }>;
+    api: { requests: number; errors4xx: number; errors5xx: number; p50Ms: number; p95Ms: number; routes: Array<{ method: string; route: string; requests: number; errors: number; p95Ms: number }> };
+    webhooks: { attempts: number; failed: number; p95Ms: number };
+}
+export interface ApiRequestLog { id: number; requestId: string; method: string; route: string; status: number; durationMs: number; errorCode: string | null; userAgent: string | null; createdAt: string }
+export interface WebhookDelivery { id: number; endpointId: string; url: string | null; eventId: string; eventType: string; documentId: string; status: number | null; error: string | null; durationMs: number; createdAt: string }
+export interface LogPage<T> { items: T[]; nextBefore: number | null }

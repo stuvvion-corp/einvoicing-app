@@ -1,11 +1,13 @@
-import { BookOpen, Building2, FilePlus2, FileText, Home, Users as UsersIcon } from 'lucide-react';
+import { Activity, BookOpen, Building2, FilePlus2, FileText, Home, Users as UsersIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import AppLogo from '@/components/app-logo';
 import { NavMain, type NavItem } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
+import { usePermissions } from '@/hooks/use-permissions';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 
 export function AppSidebar() {
+    const { owner } = usePermissions();
     const billing: NavItem[] = [
         { title: 'Inicio', to: '/', icon: Home },
         { title: 'Nueva factura', to: '/invoices/new', icon: FilePlus2 },
@@ -15,6 +17,7 @@ export function AppSidebar() {
         { title: 'Contactos', to: '/contacts', icon: UsersIcon },
         { title: 'Catálogo', to: '/catalog', icon: BookOpen },
         { title: 'Emisores', to: '/issuers', icon: Building2 },
+        ...(owner ? [{ title: 'Observabilidad', to: '/observability', icon: Activity }] : []),
     ];
     return (
         <Sidebar collapsible="icon" variant="sidebar">

@@ -32,26 +32,26 @@ export function AppSidebarHeader({ breadcrumbs = [] }: { breadcrumbs?: Crumb[] }
                 <header
                     data-stuck={stuck}
                     className={cn(
-                        'h-14 shrink-0 border-b transition-[background-color,border-color,backdrop-filter] duration-300 motion-reduce:transition-none',
-                        stuck ? 'border-border/50 bg-background/60 backdrop-blur-xl backdrop-saturate-150' : 'border-transparent bg-transparent',
+                        'min-h-14 shrink-0 border-b transition-[background-color,border-color,backdrop-filter] duration-300 motion-reduce:transition-none',
+                        stuck ? 'glass-float border-transparent' : 'border-transparent bg-transparent',
                     )}
                 >
-                    <div className="mx-auto flex h-full w-full items-center justify-between gap-4 p-4 sm:p-6">
+                    <div className="mx-auto flex min-h-14 w-full flex-wrap items-center justify-between gap-x-3 gap-y-2 px-3 py-2.5 sm:gap-x-4 sm:px-6 md:flex-nowrap">
                         <div className="flex min-w-0 items-center gap-2">
                             <SidebarTrigger className="-ml-1" />
                             {breadcrumbs.length > 0 && (
-                                <Breadcrumb>
+                                <Breadcrumb className="min-w-0">
                                     <BreadcrumbList>
                                         {breadcrumbs.map((item, i) => {
                                             const last = i === breadcrumbs.length - 1;
                                             return (
                                                 <Fragment key={`${item.title}-${i}`}>
-                                                    <BreadcrumbItem>
+                                                    <BreadcrumbItem className={cn(!last && 'hidden sm:inline-flex')}>
                                                         {last ? <BreadcrumbPage>{item.title}</BreadcrumbPage> : (
                                                             <BreadcrumbLink asChild><Link to={item.href}>{item.title}</Link></BreadcrumbLink>
                                                         )}
                                                     </BreadcrumbItem>
-                                                    {!last && <BreadcrumbSeparator />}
+                                                    {!last && <BreadcrumbSeparator className="hidden sm:list-item" />}
                                                 </Fragment>
                                             );
                                         })}
@@ -59,7 +59,8 @@ export function AppSidebarHeader({ breadcrumbs = [] }: { breadcrumbs?: Crumb[] }
                                 </Breadcrumb>
                             )}
                         </div>
-                        <div ref={setActionsEl} className="flex shrink-0 items-center gap-2" />
+                        {/* En móvil las acciones bajan a su propia fila (scroll horizontal si no caben); vacío no ocupa espacio */}
+                        <div ref={setActionsEl} className="no-scrollbar flex w-full min-w-0 items-center gap-2 overflow-x-auto empty:hidden *:shrink-0 md:w-auto md:shrink md:justify-end" />
                     </div>
                 </header>
             </div>
