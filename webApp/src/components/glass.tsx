@@ -55,7 +55,7 @@ export function Panel({
 }) {
     return (
         <Glass as="section" className={cn('p-2', className)}>
-            <header className="flex items-center gap-3 px-3 pb-3 pt-3">
+            <header className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 pb-3 pt-3">
                 <span className="glass-inset grid size-8 place-items-center rounded-lg text-muted-foreground">
                     {icon}
                 </span>
