@@ -26,7 +26,7 @@ import org.stuvvion.einvoicing_app.navigation.AppNavigation
 import org.stuvvion.einvoicing_app.ui.AmbientBackground
 import org.stuvvion.einvoicing_app.ui.GlassTheme
 
-/** UI Compose (Android) de Facturación electrónica. Sesión y contratos viven en sharedLogic; la identidad la emite Management. */
+/** UI Compose (Android, iOS, macOS y Windows) de Facturación electrónica. Sesión y contratos viven en sharedLogic; la identidad la emite Management. */
 @Composable
 fun App(container: AppContainer) {
     val session = container.session

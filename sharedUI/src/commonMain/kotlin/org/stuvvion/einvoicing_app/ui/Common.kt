@@ -26,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
@@ -146,8 +147,9 @@ fun ApiResult<*>.errorOrNull(): String? = (this as? ApiResult.Failure)?.error?.u
 
 @Composable
 fun InfoRow(label: String, value: String) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 1.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(label, style = MaterialTheme.typography.bodySmall); Text(value, style = MaterialTheme.typography.bodyMedium)
+    Row(Modifier.fillMaxWidth().padding(vertical = 1.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text(label, style = MaterialTheme.typography.bodySmall)
+        Text(value, Modifier.weight(1f), textAlign = TextAlign.End, style = MaterialTheme.typography.bodyMedium)
     }
 }
 
@@ -173,6 +175,7 @@ fun num(v: Double): String = if (v == v.toLong().toDouble()) v.toLong().toString
 fun statusLabel(s: String): String = when (s) {
     "VALIDATING" -> "Validando"; "VALIDATION_FAILED" -> "Datos inválidos"; "GENERATED" -> "Generado"; "SIGNED" -> "Firmado"
     "SUBMITTING" -> "Enviando"; "SUBMISSION_UNCERTAIN" -> "Envío incierto"; "SUBMITTED" -> "Recibido por el SRI"; "PROCESSING" -> "En proceso SRI"
+    "NONE" -> "Sin enviar"; "RECEIVED" -> "Recibido"; "VOIDED" -> "Anulado"
     "AUTHORIZED" -> "Autorizado"; "NOT_AUTHORIZED" -> "No autorizado"; "RETURNED" -> "Devuelto"; "FAILED" -> "Fallido"
     "REQUESTED" -> "Solicitada"; "FILED_IN_SRI" -> "Presentada en SRI"; "CONFIRMED" -> "Confirmada"; "REJECTED" -> "Rechazada"
     "EXPIRED" -> "Vencida"; "CANCELLED" -> "Cancelada"; "NORMAL" -> "Normal"; "CONTINGENCY" -> "Contingencia"

@@ -20,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import org.stuvvion.einvoicing_app.di.AppContainer
+import org.stuvvion.einvoicing_app.ui.CardColumns
 import org.stuvvion.einvoicing_app.ui.GlassCard
 import org.stuvvion.einvoicing_app.ui.GlassPill
 import org.stuvvion.einvoicing_app.ui.GlassRow
@@ -66,21 +67,26 @@ private fun Overview(api: ObservabilityApi, period: String) {
                 )
             }
             SectionTitle("Comprobantes")
-            Facts(
-                "Emitidos" to "${d.documents.total}", "Periodo anterior" to "${d.previous.total}",
-                "Autorizados por el SRI" to "${d.documents.authorized}${d.documents.authorizationRate?.let { " ($it %)" }.orEmpty()}",
-                "Rechazados" to "${d.documents.rejected}", "No enviados" to "${d.documents.failed}", "En curso" to "${d.documents.inProgress}",
-                "Tiempo hasta la autorización" to duration(d.authorizationTime.p50Seconds),
-            )
+            CardColumns {
+                Facts(
+                    "Emitidos" to "${d.documents.total}", "Periodo anterior" to "${d.previous.total}",
+                    "Autorizados por el SRI" to "${d.documents.authorized}${d.documents.authorizationRate?.let { " ($it %)" }.orEmpty()}",
+                    "Tiempo hasta la autorización" to duration(d.authorizationTime.p50Seconds),
+                )
+                Facts("Rechazados" to "${d.documents.rejected}", "No enviados" to "${d.documents.failed}", "En curso" to "${d.documents.inProgress}")
+            }
             if (d.rejections.isNotEmpty()) {
                 SectionTitle("Motivos de rechazo")
                 GlassCard(Modifier.fillMaxWidth()) { d.rejections.forEach { r -> GlassRow(r.message, r.code?.let { "Código $it del SRI" }, trailing = { Text("${r.count}") }) } }
             }
             SectionTitle("API y webhooks")
-            Facts(
-                "Peticiones" to "${d.api.requests}", "Error de la petición" to "${d.api.errors4xx}", "Error del servidor" to "${d.api.errors5xx}",
-                "El 95 % responde en" to "${d.api.p95Ms} ms", "Entregas de webhooks" to "${d.webhooks.attempts}", "Entregas fallidas" to "${d.webhooks.failed}",
-            )
+            CardColumns {
+                Facts(
+                    "Peticiones" to "${d.api.requests}", "Error de la petición" to "${d.api.errors4xx}", "Error del servidor" to "${d.api.errors5xx}",
+                    "El 95 % responde en" to "${d.api.p95Ms} ms",
+                )
+                Facts("Entregas de webhooks" to "${d.webhooks.attempts}", "Entregas fallidas" to "${d.webhooks.failed}")
+            }
             if (d.api.routes.isNotEmpty()) {
                 SectionTitle("Rutas más usadas")
                 GlassCard(Modifier.fillMaxWidth()) {

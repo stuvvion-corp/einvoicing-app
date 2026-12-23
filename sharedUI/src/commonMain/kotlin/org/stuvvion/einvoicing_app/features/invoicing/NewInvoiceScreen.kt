@@ -34,6 +34,7 @@ import org.stuvvion.einvoicing_app.core.http.ApiResult
 import org.stuvvion.einvoicing_app.core.http.userMessage
 import org.stuvvion.einvoicing_app.core.money.Decimal
 import org.stuvvion.einvoicing_app.di.AppContainer
+import org.stuvvion.einvoicing_app.ui.CardColumns
 import org.stuvvion.einvoicing_app.ui.GlassCard
 import org.stuvvion.einvoicing_app.ui.GlassRow
 import org.stuvvion.einvoicing_app.ui.InfoRow
@@ -112,10 +113,12 @@ fun NewInvoiceScreen(container: AppContainer, onEmitted: (String) -> Unit) {
                 }, modifier = Modifier.weight(1f))
                 OutlinedButton(onClick = { pickContact = true }) { Text("Desde contactos") }
             }
-            OutlinedTextField(buyerId, { if (!consumerFinal) buyerId = it.trim() }, label = { Text("Identificación") }, singleLine = true, readOnly = consumerFinal, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(buyerName, { buyerName = it }, label = { Text("Razón social / nombres") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(buyerEmail, { buyerEmail = it.trim() }, label = { Text("Correo (opcional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(buyerAddress, { buyerAddress = it }, label = { Text("Dirección (opcional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            CardColumns {
+                OutlinedTextField(buyerId, { if (!consumerFinal) buyerId = it.trim() }, label = { Text("Identificación") }, singleLine = true, readOnly = consumerFinal, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(buyerName, { buyerName = it }, label = { Text("Razón social / nombres") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(buyerEmail, { buyerEmail = it.trim() }, label = { Text("Correo (opcional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(buyerAddress, { buyerAddress = it }, label = { Text("Dirección (opcional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            }
 
             SectionTitle("Detalle")
             lines.forEachIndexed { i, l -> LineEditor(i + 1, l, totals?.lineNets?.getOrNull(i)?.toString(), onRemove = if (lines.size > 1) ({ lines.removeAt(i) }) else null) }

@@ -7,15 +7,10 @@ plugins {
 }
 
 kotlin {
-    listOf(
-        iosArm64(),
-        iosSimulatorArm64()
-    ).forEach { iosTarget ->
-        iosTarget.binaries.framework {
-            baseName = "SharedLogic"
-            isStatic = true
-        }
-    }
+    // El framework que usa Xcode lo genera sharedUI.
+    iosArm64()
+    iosSimulatorArm64()
+    jvm()
     js {
         outputModuleName = "sharedLogic"
         browser()
@@ -56,6 +51,9 @@ kotlin {
             implementation(libs.ktor.client.mock)
         }
         androidMain.dependencies {
+            implementation(libs.ktor.client.okhttp)
+        }
+        jvmMain.dependencies {
             implementation(libs.ktor.client.okhttp)
         }
         iosMain.dependencies {

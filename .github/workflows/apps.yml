@@ -1,0 +1,68 @@
+# Comprueba Android, iOS y escritorio en cada PR. Los instaladores se crean a mano (Actions › apps › Run workflow):
+# los equipos macOS y Windows de GitHub consumen más minutos.
+name: apps
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      environment: { description: Ambiente, type: choice, options: [prod, qa, dev], default: prod }
+      version: { description: "Versión (X.Y.Z)", default: 1.0.0 }
+permissions:
+  contents: read
+concurrency:
+  group: apps-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+jobs:
+  check:
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Tests
+        run: ./gradlew --no-daemon :sharedLogic:jvmTest :desktopApp:test
+      - name: Android
+        run: ./gradlew --no-daemon :androidApp:assembleDevDebug
+      # Compila el código Kotlin de iOS; enlazar y firmar la app requiere Xcode.
+      - name: iOS (Kotlin)
+        run: ./gradlew --no-daemon :sharedUI:compileKotlinIosArm64
+
+  installers:
+    if: github.event_name == 'workflow_dispatch'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-2025, task: packageMsi, path: "desktopApp/build/compose/binaries/main/msi/*.msi", name: windows }
+          - { os: macos-15, task: packageDmg, path: "desktopApp/build/compose/binaries/main/dmg/*.dmg", name: macos }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Installer
+        shell: bash
+        env:
+          APP_ENV: ${{ inputs.environment }}
+          VERSION: ${{ inputs.version }}
+          AUTH_URL: ${{ vars.APP_AUTH_BASE_URL }}
+          API_URL: ${{ vars.APP_API_BASE_URL }}
+        run: |
+          if [ "$APP_ENV" != dev ] && { [ -z "$AUTH_URL" ] || [ -z "$API_URL" ]; }; then
+            echo "::error::Define las variables APP_AUTH_BASE_URL y APP_API_BASE_URL del repositorio."; exit 1
+          fi
+          args=("-Pstuvvion.env=$APP_ENV" "-Pstuvvion.versionName=$VERSION")
+          [ "$APP_ENV" = dev ] || args+=("-Pstuvvion.$APP_ENV.authBaseUrl=$AUTH_URL" "-Pstuvvion.$APP_ENV.apiBaseUrl=$API_URL")
+          ./gradlew --no-daemon ":desktopApp:${{ matrix.task }}" "${args[@]}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer-${{ matrix.name }}
+          path: ${{ matrix.path }}
+          if-no-files-found: error

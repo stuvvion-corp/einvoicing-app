@@ -8,6 +8,13 @@ plugins {
 }
 
 kotlin {
+    listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
+        target.binaries.framework {
+            baseName = "SharedUI"
+            isStatic = true
+        }
+    }
+    jvm()
     android {
         namespace = "org.stuvvion.einvoicing_app.sharedUI"
         compileSdk = libs.versions.android.compileSdk.get().toInt()
@@ -31,6 +38,7 @@ kotlin {
         androidMain.dependencies {
             implementation(libs.compose.uiToolingPreview)
             implementation(libs.compose.uiTooling)
+            implementation(libs.androidx.activity.compose)
         }
         commonMain.dependencies {
             api(project(":sharedLogic"))

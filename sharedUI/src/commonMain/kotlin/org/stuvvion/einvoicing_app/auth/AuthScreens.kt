@@ -8,8 +8,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -26,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -52,6 +55,12 @@ fun AuthFlow(container: AppContainer, initialMessage: String?, productName: Stri
     var password by remember { mutableStateOf("") }
     var token by remember { mutableStateOf("") }
 
+    fun signIn() {
+        if (email.isBlank() || password.isEmpty()) return
+        error = null
+        scope.launch { container.session.signIn(email, password); password = "" }
+    }
+
     fun go(next: Mode) { mode = next; error = null; info = null; password = ""; token = "" }
 
     /** Management responde de forma genérica: solo se muestran errores de transporte o validación. */
@@ -74,7 +83,7 @@ fun AuthFlow(container: AppContainer, initialMessage: String?, productName: Stri
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(8.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-        GlassCard(Modifier.fillMaxWidth()) {
+        GlassCard(Modifier.widthIn(max = 420.dp).fillMaxWidth()) {
             Column(Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("STUVVION", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                 Text(
@@ -90,10 +99,10 @@ fun AuthFlow(container: AppContainer, initialMessage: String?, productName: Stri
                 when (mode) {
                     Mode.LOGIN -> {
                         Field("Correo", email, { email = it }, KeyboardType.Email)
-                        Field("Contraseña", password, { password = it }, KeyboardType.Password, secret = true)
+                        Field("Contraseña", password, { password = it }, KeyboardType.Password, secret = true, onSubmit = ::signIn)
                         Spacer(Modifier.height(4.dp))
                         Button(
-                            onClick = { error = null; scope.launch { container.session.signIn(email, password); password = "" } },
+                            onClick = ::signIn,
                             enabled = email.isNotBlank() && password.isNotEmpty(),
                             modifier = Modifier.fillMaxWidth().height(52.dp), shape = CircleShape,
                         ) { Text("Iniciar sesión") }
@@ -126,10 +135,11 @@ fun AuthFlow(container: AppContainer, initialMessage: String?, productName: Stri
 }
 
 @Composable
-private fun Field(label: String, value: String, onChange: (String) -> Unit, type: KeyboardType, secret: Boolean = false) {
+private fun Field(label: String, value: String, onChange: (String) -> Unit, type: KeyboardType, secret: Boolean = false, onSubmit: (() -> Unit)? = null) {
     OutlinedTextField(
         value = value, onValueChange = onChange, label = { Text(label) }, singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = type),
+        keyboardOptions = KeyboardOptions(keyboardType = type, imeAction = if (onSubmit != null) ImeAction.Go else ImeAction.Next),
+        keyboardActions = KeyboardActions(onGo = { onSubmit?.invoke() }),
         visualTransformation = if (secret) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
         modifier = Modifier.fillMaxWidth(),
     )
