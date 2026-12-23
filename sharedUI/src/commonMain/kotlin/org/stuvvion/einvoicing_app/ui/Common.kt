@@ -27,6 +27,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.stuvvion.einvoicing_app.core.http.ApiResult
@@ -160,7 +162,12 @@ fun money(amount: String?): String {
     return "${if (cents < 0) "-" else ""}$${a / 100}.${(a % 100).toString().padStart(2, '0')}"
 }
 fun day(iso: String?): String = iso?.take(10) ?: "—"
-fun dateTime(iso: String?): String = iso?.replace('T', ' ')?.take(16) ?: "—"
+/** Fecha y hora de Ecuador continental (UTC−5, sin horario de verano). Un texto sin zona horaria se muestra tal cual. */
+fun dateTime(iso: String?): String {
+    if (iso == null) return "—"
+    val local = Instant.parseOrNull(iso)?.let { (it - 5.hours).toString() } ?: iso
+    return local.replace('T', ' ').take(16)
+}
 fun num(v: Double): String = if (v == v.toLong().toDouble()) v.toLong().toString() else v.toString()
 
 fun statusLabel(s: String): String = when (s) {

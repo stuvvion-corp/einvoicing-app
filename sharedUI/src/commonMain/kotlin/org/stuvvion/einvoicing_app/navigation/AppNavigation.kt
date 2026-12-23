@@ -29,6 +29,7 @@ import org.stuvvion.einvoicing_app.features.invoicing.DocumentsScreen
 import org.stuvvion.einvoicing_app.features.invoicing.HomeScreen
 import org.stuvvion.einvoicing_app.features.invoicing.IssuersScreen
 import org.stuvvion.einvoicing_app.features.invoicing.NewInvoiceScreen
+import org.stuvvion.einvoicing_app.features.observability.ObservabilityScreen
 import org.stuvvion.einvoicing_app.features.settings.SettingsScreen
 import org.stuvvion.einvoicing_app.ui.GlassCard
 import org.stuvvion.einvoicing_app.ui.GlassRow
@@ -37,7 +38,7 @@ import org.stuvvion.einvoicing_app.ui.TabItem
 
 enum class Route(val title: String, val glyph: String) {
     Home("Inicio", "▦"), NewInvoice("Facturar", "＋"), Documents("Comprobantes", "▤"),
-    Contacts("Contactos", "☺"), Catalog("Catálogo", "◍"), Issuers("Emisores", "✎"), Settings("Ajustes", "⚙"),
+    Contacts("Contactos", "☺"), Catalog("Catálogo", "◍"), Issuers("Emisores", "✎"), Observability("Observabilidad", "∿"), Settings("Ajustes", "⚙"),
 }
 
 private val PRIMARY = listOf(Route.Home, Route.NewInvoice, Route.Documents)
@@ -45,12 +46,12 @@ private const val MORE = "more"
 
 /**
  * Navegación: barra flotante de cristal con 3 destinos + "Más". Todo miembro de la organización emite y consulta; las acciones
- * administrativas (emisores, anulación) se muestran solo a OWNER, y el backend las vuelve a autorizar.
+ * administrativas (emisores, anulación) y la observabilidad se muestran solo a OWNER, y el backend las vuelve a autorizar.
  */
 @Composable
 fun AppNavigation(user: SessionUser, container: AppContainer, appearance: String, onAppearance: (String) -> Unit, onSignOut: () -> Unit) {
     val isOwner = user.organizationRole == "OWNER"
-    val secondary = Route.entries.filter { it !in PRIMARY }
+    val secondary = Route.entries.filter { it !in PRIMARY && (it != Route.Observability || isOwner) }
     var route by remember { mutableStateOf<Route?>(Route.Home) } // null = pantalla "Más"
     var document by remember { mutableStateOf<String?>(null) }
     val selected = when { route == null -> MORE; route in PRIMARY -> route!!.name; else -> MORE }
@@ -77,6 +78,7 @@ fun AppNavigation(user: SessionUser, container: AppContainer, appearance: String
                     Route.Contacts -> ContactsScreen(container)
                     Route.Catalog -> CatalogScreen(container)
                     Route.Issuers -> IssuersScreen(container, isOwner)
+                    Route.Observability -> ObservabilityScreen(container)
                     Route.Settings -> SettingsScreen(user, appearance, onAppearance, onSignOut)
                 }
             }

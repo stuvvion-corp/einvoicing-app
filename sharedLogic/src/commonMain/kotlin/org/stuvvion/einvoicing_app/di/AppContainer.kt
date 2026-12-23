@@ -11,6 +11,7 @@ import org.stuvvion.einvoicing_app.core.storage.SecureStorage
 import org.stuvvion.einvoicing_app.core.time.nowMillis
 import org.stuvvion.einvoicing_app.facade.SessionFacade
 import org.stuvvion.einvoicing_app.features.invoicing.InvoicingApi
+import org.stuvvion.einvoicing_app.features.observability.ObservabilityApi
 
 /**
  * Manual composition (no DI framework): exportable to Swift/JS with no extra dependencies.
@@ -33,6 +34,8 @@ class AppContainer(
 
     /** Facturación electrónica. */
     val invoicing: InvoicingApi by lazy { InvoicingApi(apiClient) }
+
+    val observability: ObservabilityApi by lazy { ObservabilityApi(apiClient) }
 
     /** Full sign-out: revokes the Management session and deletes local credentials. */
     suspend fun signOut() {
