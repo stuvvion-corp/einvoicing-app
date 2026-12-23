@@ -13,9 +13,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Text
@@ -30,7 +32,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -48,7 +52,7 @@ private val TerracottaDark = Color(0xFFDE8E69)
 
 private fun light(): ColorScheme = lightColorScheme(
     primary = Terracotta, onPrimary = Color.White, primaryContainer = Color(0xFFFBECE4), onPrimaryContainer = Color(0xFF6E321C),
-    secondary = Color(0xFF555B64), background = Color(0xFFFBFAF8), onBackground = Color(0xFF0E1116),
+    secondary = Color(0xFF555B64), secondaryContainer = Color(0xFFFBECE4), onSecondaryContainer = Color(0xFF6E321C), background = Color(0xFFFBFAF8), onBackground = Color(0xFF0E1116),
     surface = Color.White, onSurface = Color(0xFF0E1116), surfaceVariant = Color(0xFFF3F0EB), onSurfaceVariant = Color(0xFF555B64),
     error = Color(0xFFB3261D), outline = Color(0xFFE1DDD8), outlineVariant = Color(0xFFE1DDD8),
     surfaceContainer = Color.White, surfaceContainerHigh = Color.White, surfaceContainerHighest = Color(0xFFF3F0EB),
@@ -56,7 +60,7 @@ private fun light(): ColorScheme = lightColorScheme(
 
 private fun dark(): ColorScheme = darkColorScheme(
     primary = TerracottaDark, onPrimary = Color(0xFF3A1A0D), primaryContainer = Color(0xFF4A2616), onPrimaryContainer = Color(0xFFFBECE4),
-    secondary = Color(0xFFB4B8BF), background = Color(0xFF0B0D12), onBackground = Color(0xFFF3F1EE),
+    secondary = Color(0xFFB4B8BF), secondaryContainer = Color(0xFF4A2616), onSecondaryContainer = Color(0xFFFBECE4), background = Color(0xFF0B0D12), onBackground = Color(0xFFF3F1EE),
     surface = Color(0xFF15181E), onSurface = Color(0xFFF3F1EE), surfaceVariant = Color(0xFF1C2027), onSurfaceVariant = Color(0xFFB4B8BF),
     error = Color(0xFFFF8A80), outline = Color(0xFF2F3339), outlineVariant = Color(0xFF2F3339),
     surfaceContainer = Color(0xFF15181E), surfaceContainerHigh = Color(0xFF1C2027), surfaceContainerHighest = Color(0xFF242932),
@@ -98,7 +102,7 @@ fun GlassPill(modifier: Modifier = Modifier, selected: Boolean = false, onClick:
     Box(modifier.clip(shape).then(bg).then(click), contentAlignment = Alignment.Center) { content() }
 }
 
-class TabItem(val key: String, val label: String, val glyph: String)
+class TabItem(val key: String, val label: String, val icon: ImageVector)
 
 /** Barra flotante inferior de cristal con selector "gota" (como en las capturas de referencia). */
 @Composable
@@ -112,9 +116,9 @@ fun GlassTabBar(items: List<TabItem>, selected: String, onSelect: (String) -> Un
         items.forEach { t ->
             val on = t.key == selected
             GlassPill(Modifier.weight(1f), selected = on, onClick = { onSelect(t.key) }) {
-                Column(Modifier.padding(vertical = 8.dp, horizontal = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(t.glyph, fontSize = 18.sp, color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(t.label, fontSize = 11.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+                Column(Modifier.padding(vertical = 8.dp, horizontal = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(t.icon, null, Modifier.size(20.dp), tint = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(t.label, fontSize = 11.sp, letterSpacing = 0.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
                         color = if (on) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }

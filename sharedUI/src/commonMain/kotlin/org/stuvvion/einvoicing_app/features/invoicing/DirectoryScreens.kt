@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -17,8 +18,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import org.stuvvion.einvoicing_app.core.money.Decimal
+import org.stuvvion.einvoicing_app.di.AppContainer
+import org.stuvvion.einvoicing_app.platform.PickedFile
+import org.stuvvion.einvoicing_app.platform.rememberFilePicker
 import org.stuvvion.einvoicing_app.ui.ConfirmDialog
 import org.stuvvion.einvoicing_app.ui.FormDialog
 import org.stuvvion.einvoicing_app.ui.GlassCard
@@ -33,7 +39,6 @@ import org.stuvvion.einvoicing_app.ui.day
 import org.stuvvion.einvoicing_app.ui.errorOrNull
 import org.stuvvion.einvoicing_app.ui.money
 import org.stuvvion.einvoicing_app.ui.rememberLoader
-import org.stuvvion.einvoicing_app.di.AppContainer
 
 private val CONTACT_KINDS = linkedMapOf("CUSTOMER" to "Cliente", "SUPPLIER" to "Proveedor", "BOTH" to "Cliente y proveedor")
 private val ITEM_KINDS = linkedMapOf("PRODUCT" to "Producto", "SERVICE" to "Servicio")
@@ -189,7 +194,7 @@ fun IssuersScreen(container: AppContainer, isOwner: Boolean) {
                         onClick = { selected = if (selected?.id == i.id) null else i })
                 }
             }
-            selected?.let { IssuerDetail(container, it, isOwner) }
+            selected?.let { s -> IssuerDetail(container, issuers.data.orEmpty().firstOrNull { it.id == s.id } ?: s, isOwner, onChanged = { issuers.reload() }) }
         }
     }
 
@@ -221,11 +226,12 @@ fun IssuersScreen(container: AppContainer, isOwner: Boolean) {
 }
 
 @Composable
-private fun IssuerDetail(container: AppContainer, issuer: Issuer, isOwner: Boolean) {
+private fun IssuerDetail(container: AppContainer, issuer: Issuer, isOwner: Boolean, onChanged: () -> Unit) {
     val api = container.invoicing
     val establishments = rememberLoader(issuer.id) { api.establishments(issuer.id) }
     val points = rememberLoader(issuer.id) { api.emissionPoints(issuer.id) }
-    val cert = rememberLoader(issuer.id) { if (issuer.hasCertificate) api.certificate(issuer.id) else null }
+    val cert = rememberLoader(issuer) { if (issuer.hasCertificate) api.certificate(issuer.id) else null }
+    var newCertificate by remember { mutableStateOf(false) }
     var newEstablishment by remember { mutableStateOf(false) }
     var newPointFor by remember { mutableStateOf<Establishment?>(null) }
 
@@ -234,7 +240,7 @@ private fun IssuerDetail(container: AppContainer, issuer: Issuer, isOwner: Boole
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             val c = cert.data
             when {
-                !issuer.hasCertificate -> Text("Sin certificado. Cárguelo desde la web (archivo .p12).", color = MaterialTheme.colorScheme.error)
+                !issuer.hasCertificate -> Text(if (isOwner) "Sin certificado. Cargue el archivo .p12 para poder emitir." else "Sin certificado. Un propietario debe cargarlo.", color = MaterialTheme.colorScheme.error)
                 c != null -> {
                     InfoRow("Titular", c.subject)
                     InfoRow("Vigencia", "${day(c.notBefore)} → ${day(c.notAfter)}")
@@ -245,6 +251,7 @@ private fun IssuerDetail(container: AppContainer, issuer: Issuer, isOwner: Boole
             }
         }
     }
+    if (isOwner) OutlinedButton(onClick = { newCertificate = true }) { Text(if (issuer.hasCertificate) "Reemplazar certificado" else "Cargar certificado") }
     SectionTitle("Establecimientos y puntos de emisión")
     StateBox(establishments.loading, establishments.error, empty = establishments.data?.isEmpty() == true, onRetry = { establishments.reload() }) {
         GlassCard(Modifier.fillMaxWidth()) {
@@ -258,6 +265,19 @@ private fun IssuerDetail(container: AppContainer, issuer: Issuer, isOwner: Boole
     }
     if (isOwner) OutlinedButton(onClick = { newEstablishment = true }) { Text("Nuevo establecimiento") }
 
+    if (newCertificate) {
+        var file by remember { mutableStateOf<PickedFile?>(null) }
+        var password by remember { mutableStateOf("") }
+        val pick = rememberFilePicker(listOf("p12", "pfx")) { file = it }
+        FormDialog("Certificado de firma", "Cargar", file != null && password.isNotEmpty(), onDismiss = { newCertificate = false }, submit = {
+            api.uploadCertificate(issuer.id, file!!.bytes, password).errorOrNull().also { if (it == null) { cert.reload(); onChanged() } }
+        }) {
+            OutlinedButton(onClick = pick) { Text(file?.name ?: "Elegir archivo .p12") }
+            OutlinedTextField(password, { password = it }, label = { Text("Contraseña del certificado") }, singleLine = true, visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), modifier = Modifier.fillMaxWidth())
+            Text("La contraseña se envía una sola vez y la app no la guarda.", style = MaterialTheme.typography.bodySmall)
+        }
+    }
     if (newEstablishment) {
         var code by remember { mutableStateOf("") }
         var address by remember { mutableStateOf("") }

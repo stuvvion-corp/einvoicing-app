@@ -1,0 +1,4 @@
+STUVVION_ENVIRONMENT = PROD
+// Completar con las URLs HTTPS de producción (PROD rechaza HTTP).
+STUVVION_AUTH_BASE_URL =
+STUVVION_API_BASE_URL =

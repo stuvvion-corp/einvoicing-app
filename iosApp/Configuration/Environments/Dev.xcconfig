@@ -1,0 +1,4 @@
+// "/$()/" evita que xcconfig interprete "//" como comentario.
+STUVVION_ENVIRONMENT = DEV
+STUVVION_AUTH_BASE_URL = http:/$()/localhost:8080
+STUVVION_API_BASE_URL = http:/$()/localhost:8083

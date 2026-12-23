@@ -32,7 +32,7 @@ fun HomeScreen(container: AppContainer, user: SessionUser, onNewInvoice: () -> U
     val recent = rememberLoader(Unit) { api.searchDocuments(DocumentFilter(limit = 5)) }
 
     Screen("Inicio", user.username) {
-        Button(onClick = onNewInvoice, modifier = Modifier.fillMaxWidth()) { Text("Nueva factura") }
+        Button(onClick = onNewInvoice) { Text("Nueva factura") }
         contingency.data?.let { c ->
             GlassCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {

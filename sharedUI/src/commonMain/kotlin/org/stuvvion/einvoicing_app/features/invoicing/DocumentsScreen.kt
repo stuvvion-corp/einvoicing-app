@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.stuvvion.einvoicing_app.di.AppContainer
+import org.stuvvion.einvoicing_app.platform.rememberDocumentViewer
 import org.stuvvion.einvoicing_app.ui.ConfirmDialog
 import org.stuvvion.einvoicing_app.ui.FormDialog
 import org.stuvvion.einvoicing_app.ui.GlassCard
@@ -96,6 +97,7 @@ fun DocumentDetailScreen(container: AppContainer, id: String, isOwner: Boolean) 
     val scope = rememberCoroutineScope()
     var message by remember { mutableStateOf<String?>(null) }
     var xml by remember { mutableStateOf<String?>(null) }
+    val view = rememberDocumentViewer()
 
     LaunchedEffect(doc.data?.state) {
         val d = doc.data ?: return@LaunchedEffect
@@ -107,7 +109,7 @@ fun DocumentDetailScreen(container: AppContainer, id: String, isOwner: Boolean) 
             val d = doc.data ?: return@StateBox
             GlassCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { StatusChip(d.state); StatusChip(d.taxStatus, "SRI: ${d.taxStatus}") }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { StatusChip(d.state); StatusChip(d.taxStatus, "SRI: ${statusLabel(d.taxStatus)}") }
                     InfoRow("Tipo", DocumentTypes.LABELS[d.documentType] ?: d.documentType)
                     InfoRow("Secuencial", d.sequential.toString().padStart(9, '0'))
                     InfoRow("Ambiente", if (d.environment == 2) "Producción" else "Pruebas")
@@ -122,9 +124,12 @@ fun DocumentDetailScreen(container: AppContainer, id: String, isOwner: Boolean) 
                 if (!d.isFinal) OutlinedButton(onClick = {
                     scope.launch { message = api.retry(id).errorOrNull() ?: "Reintento encolado"; doc.reload() }
                 }) { Text("Reintentar envío") }
+                OutlinedButton(onClick = {
+                    scope.launch { val r = api.rideHtml(id); message = r.errorOrNull(); r.getOrNull()?.let { view("RIDE-${d.accessKey}.html", it) } }
+                }) { Text("Ver RIDE") }
                 if (d.state == "AUTHORIZED") OutlinedButton(onClick = {
                     scope.launch { val r = api.xml(id); xml = r.getOrNull(); message = r.errorOrNull() }
-                }) { Text("Ver XML autorizado") }
+                }) { Text("Ver XML") }
             }
             message?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
             if (d.state == "AUTHORIZED") VoidSection(container, id, isOwner)
@@ -135,6 +140,7 @@ fun DocumentDetailScreen(container: AppContainer, id: String, isOwner: Boolean) 
         AlertDialog(
             onDismissRequest = { xml = null },
             confirmButton = { TextButton(onClick = { xml = null }) { Text("Cerrar") } },
+            dismissButton = { TextButton(onClick = { xml = null; view("${doc.data?.accessKey ?: id}.xml", content) }) { Text("Abrir archivo") } },
             title = { Text("XML autorizado") },
             text = {
                 SelectionContainer {
