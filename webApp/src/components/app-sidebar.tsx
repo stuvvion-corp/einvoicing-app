@@ -1,4 +1,4 @@
-import { Activity, BookOpen, Building2, FilePlus2, FileText, Home, Users as UsersIcon } from 'lucide-react';
+import { Activity, BookOpen, Building2, FileDiff, FilePlus2, FileText, Home, Users as UsersIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import AppLogo from '@/components/app-logo';
 import { NavMain, type NavItem } from '@/components/nav-main';
@@ -11,6 +11,7 @@ export function AppSidebar() {
     const billing: NavItem[] = [
         { title: 'Inicio', to: '/', icon: Home },
         { title: 'Nueva factura', to: '/invoices/new', icon: FilePlus2 },
+        { title: 'Notas y retenciones', to: '/vouchers/new', icon: FileDiff },
         { title: 'Comprobantes', to: '/documents', icon: FileText },
     ];
     const data: NavItem[] = [

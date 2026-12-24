@@ -13,6 +13,7 @@ import Home from '@/pages/home';
 import NewInvoice from '@/pages/invoices/new';
 import Observability from '@/pages/observability';
 import AppearancePage from '@/pages/settings/appearance';
+import NewVoucher from '@/pages/vouchers/new';
 
 const crumbs = (...c: Array<[string, string]>) => ({ crumbs: c.map(([title, href]) => ({ title, href })) });
 
@@ -26,6 +27,7 @@ export const router = createBrowserRouter(
             children: [
                 { path: '/', element: <Home />, handle: crumbs(['Inicio', '/']) },
                 { path: '/invoices/new', element: <NewInvoice />, handle: crumbs(['Nueva factura', '/invoices/new']) },
+                { path: '/vouchers/new', element: <NewVoucher />, handle: crumbs(['Notas y retenciones', '/vouchers/new']) },
                 { path: '/documents', element: <Documents />, handle: crumbs(['Comprobantes', '/documents']) },
                 { path: '/documents/:id', element: <DocumentDetail />, handle: crumbs(['Comprobantes', '/documents'], ['Detalle', '/documents']) },
                 { path: '/contacts', element: <Contacts />, handle: crumbs(['Contactos', '/contacts']) },
