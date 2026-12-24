@@ -47,6 +47,16 @@ export function downloadText(content: string, filename: string, type: string) {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+/** Descarga un archivo binario (RIDE en PDF) con la sesión actual. */
+export async function downloadBinary(path: string, filename: string, type: string) {
+    const r = await gateway.download(path, type);
+    if (r.status < 200 || r.status >= 300) throw new ApiError(r.status, r.errorMessage ?? `Error HTTP ${r.status}`);
+    const url = URL.createObjectURL(new Blob([new Uint8Array(r.bytes)], { type }));
+    const a = document.createElement('a');
+    a.href = url; a.download = filename; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 /** Carga del certificado .p12 (multipart vía sharedLogic). La contraseña no se guarda en el navegador. */
 export async function uploadCertificate(issuerId: string, file: File, password: string): Promise<CertificateStatus> {
     const bytes = new Int8Array(await file.arrayBuffer());

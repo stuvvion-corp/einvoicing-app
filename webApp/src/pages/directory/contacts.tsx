@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
 import { Field, FormDialog } from '@/components/shared/form-dialog';
 import { NativeSelect } from '@/components/shared/native-select';
+import { TaxpayerLookup } from '@/components/shared/taxpayer-lookup';
 import { PageHeader } from '@/components/shared/page-header';
 import { QueryState } from '@/components/shared/query-state';
 import { Actions, Muted, NameCell } from '@/components/table/cells';
@@ -14,6 +15,7 @@ import { useApi } from '@/hooks/use-api';
 import { api } from '@/lib/api';
 import { BUYER_ID_TYPES } from '@/lib/invoicing';
 import type { Contact, Page } from '@/lib/invoicing-types';
+import { ContactsImport } from './contacts-import';
 import { Pager } from './pager';
 
 const KINDS: Record<string, string> = { CUSTOMER: 'Cliente', SUPPLIER: 'Proveedor', BOTH: 'Cliente y proveedor' };
@@ -48,7 +50,7 @@ export default function Contacts() {
 
     return (
         <>
-            <PageHeader title="Contactos" description={page.data ? `${page.data.total} registrados` : undefined} actions={<Button onClick={() => edit(null)}><Plus />Nuevo contacto</Button>} />
+            <PageHeader title="Contactos" description={page.data ? `${page.data.total} registrados` : undefined} actions={<div className="flex flex-wrap gap-2"><ContactsImport onImported={page.reload} /><Button onClick={() => edit(null)}><Plus />Nuevo contacto</Button></div>} />
             <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); setOffset(0); setQuery(q.trim()); }}><Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nombre o identificación" /><Button type="submit">Buscar</Button></form>
             <QueryState loading={page.loading} error={page.error} onRetry={page.reload}><DataTable columns={columns} data={page.data?.items ?? []} emptyState="Sin contactos" /></QueryState>
             <Pager offset={offset} total={page.data?.total ?? 0} limit={LIMIT} onOffset={setOffset} />
@@ -59,6 +61,9 @@ export default function Contacts() {
                     await page.reload();
                 }}>
                 <div className="grid grid-cols-2 gap-3">
+                    {open && (f.idType === '04' || f.idType === '05') && <div className="col-span-2 empty:hidden"><TaxpayerLookup key={editing?.id ?? 'new'} identification={f.identification} onFound={(t) => setF((c) => ({
+                        ...c, legalName: t.legalName, tradeName: t.tradeName ?? c.tradeName, address: t.address ?? c.address,
+                    }))} /></div>}
                     <Field label="Tipo de contacto"><NativeSelect value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}>{Object.entries(KINDS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</NativeSelect></Field>
                     <Field label="Tipo de identificación"><NativeSelect value={f.idType} onChange={(e) => setF({ ...f, idType: e.target.value })}>{Object.entries(BUYER_ID_TYPES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</NativeSelect></Field>
                     <Field label="Identificación"><Input value={f.identification} onChange={(e) => setF({ ...f, identification: e.target.value.trim() })} /></Field>

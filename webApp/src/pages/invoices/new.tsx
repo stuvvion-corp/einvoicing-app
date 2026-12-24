@@ -1,8 +1,9 @@
 import { Plus, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Field } from '@/components/shared/form-dialog';
 import { NativeSelect } from '@/components/shared/native-select';
+import { TaxpayerLookup } from '@/components/shared/taxpayer-lookup';
 import { PageHeader } from '@/components/shared/page-header';
 import { QueryState } from '@/components/shared/query-state';
 import { Alert } from '@/components/ui/alert';
@@ -12,7 +13,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Input } from '@/components/ui/input';
 import { useApi } from '@/hooks/use-api';
 import { api, errorMessage } from '@/lib/api';
-import { money, newIdempotencyKey } from '@/lib/format';
+import { dateTime, money, newIdempotencyKey } from '@/lib/format';
 import { BUYER_ID_TYPES, CONSUMER_FINAL, DECIMAL, PAYMENT_METHODS, VAT_RATES, ecuadorToday, previewTotals } from '@/lib/invoicing';
 import type { CatalogItem, Contact, EmissionPoint, EmitInvoiceRequest, FiscalDocument, InvoiceLine, Issuer, Page } from '@/lib/invoicing-types';
 
@@ -35,6 +36,36 @@ export default function NewInvoice() {
     const [error, setError] = useState<string | null>(null);
     const [picker, setPicker] = useState<'contacts' | 'catalog' | null>(null);
     const attempt = useRef<{ body: string; key: string } | null>(null);
+
+    const [params, setParams] = useSearchParams();
+    const [draftId, setDraftId] = useState(params.get('draft') ?? '');
+    const [notice, setNotice] = useState<string | null>(null);
+    const [showDrafts, setShowDrafts] = useState(false);
+
+    /** Carga un borrador guardado (`GET /drafts/{id}`): el formulario viaja como JSON en `payload`. */
+    const openDraft = async (id: string) => {
+        setError(null);
+        try {
+            const d = await api.get<{ id: string; payload: string }>(`api/v1/drafts/${encodeURIComponent(id)}`);
+            const f = JSON.parse(d.payload);
+            setIssuerId(f.issuerId ?? ''); setPointId(f.pointId ?? ''); setMethod(f.method ?? '01');
+            setBuyer((b) => ({ ...b, ...f.buyer }));
+            setLines(f.lines?.length ? f.lines : [blankLine()]);
+            setDraftId(d.id); setParams({ draft: d.id }, { replace: true });
+        } catch (e) { setError(errorMessage(e)); }
+    };
+    useEffect(() => { if (params.get('draft')) void openDraft(params.get('draft')!); // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    const saveDraft = async () => {
+        setError(null); setNotice(null);
+        const body = { buyerName: buyer.name.trim() || null, total: Number(totals?.total ?? 0), emissionPointId: pointId || null, payload: JSON.stringify({ issuerId, pointId, method, buyer, lines }) };
+        try {
+            if (draftId) await api.put(`api/v1/drafts/${encodeURIComponent(draftId)}`, body);
+            else { const r = await api.post<{ id: string }>('api/v1/drafts', body); setDraftId(r.id); setParams({ draft: r.id }, { replace: true }); }
+            setNotice('Borrador guardado');
+        } catch (e) { setError(errorMessage(e)); }
+    };
 
     const issuer = issuers.data?.find((i) => i.id === issuerId);
     const activePoints = (points.data ?? []).filter((p) => p.active);
@@ -71,6 +102,8 @@ export default function NewInvoice() {
         try {
             const doc = await api.postIdempotentRaw<FiscalDocument>('api/v1/invoices', body, key);
             attempt.current = null;
+            // Ya emitida: el borrador sobra. Si el borrado falla, queda en la lista y no afecta al comprobante.
+            if (draftId) await api.del(`api/v1/drafts/${encodeURIComponent(draftId)}`).catch(() => undefined);
             navigate(`/documents/${doc.id}`);
         } catch (e) {
             setError(errorMessage(e));
@@ -81,7 +114,8 @@ export default function NewInvoice() {
 
     return (
         <>
-            <PageHeader title="Nueva factura" description={issuer ? `${issuer.legalName} · ${issuer.environment === 2 ? 'Producción' : 'Pruebas'}` : undefined} />
+            <PageHeader title="Nueva factura" description={issuer ? `${issuer.legalName} · ${issuer.environment === 2 ? 'Producción' : 'Pruebas'}` : undefined}
+                actions={<Button variant="outline" onClick={() => setShowDrafts(true)}>Borradores</Button>} />
             <QueryState loading={issuers.loading} error={issuers.error} onRetry={issuers.reload}>
                 {issuers.data?.length === 0 ? <Alert>Registre un emisor en Emisores antes de facturar.</Alert> : <div className="grid gap-4">
                     <Card>
@@ -97,6 +131,7 @@ export default function NewInvoice() {
                         <CardContent className="grid gap-3 md:grid-cols-2">
                             <Field label="Tipo de identificación"><NativeSelect value={buyer.idType} onChange={(e) => setIdType(e.target.value)}>{Object.entries(BUYER_ID_TYPES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</NativeSelect></Field>
                             <Field label="Identificación"><Input value={buyer.id} readOnly={consumerFinal} maxLength={20} onChange={(e) => setBuyer({ ...buyer, id: e.target.value.trim() })} /></Field>
+                            {(buyer.idType === '04' || buyer.idType === '05') && <div className="empty:hidden md:col-span-2 md:order-last"><TaxpayerLookup identification={buyer.id} onFound={(t) => setBuyer((b) => ({ ...b, name: t.legalName, address: t.address ?? b.address }))} /></div>}
                             <Field label="Razón social / nombres"><Input value={buyer.name} maxLength={300} onChange={(e) => setBuyer({ ...buyer, name: e.target.value })} /></Field>
                             <Field label="Correo (opcional)"><Input type="email" value={buyer.email} maxLength={300} onChange={(e) => setBuyer({ ...buyer, email: e.target.value.trim() })} /></Field>
                             <div className="md:col-span-2"><Field label="Dirección (opcional)"><Input value={buyer.address} maxLength={300} onChange={(e) => setBuyer({ ...buyer, address: e.target.value })} /></Field></div>
@@ -137,9 +172,14 @@ export default function NewInvoice() {
                         </CardContent>
                     </Card>
                     {error && <Alert variant="destructive">{error}</Alert>}
-                    <Button disabled={!canEmit} onClick={emit}>{busy ? 'Emitiendo…' : 'Emitir factura'}</Button>
+                    {notice && <Alert>{notice}</Alert>}
+                    <div className="flex flex-wrap gap-2">
+                        <Button variant="outline" disabled={busy} onClick={saveDraft}>Guardar borrador</Button>
+                        <Button className="flex-1" disabled={!canEmit} onClick={emit}>{busy ? 'Emitiendo…' : 'Emitir factura'}</Button>
+                    </div>
                 </div>}
             </QueryState>
+            <DraftsDialog open={showDrafts} onClose={() => setShowDrafts(false)} onPick={(id) => { setShowDrafts(false); void openDraft(id); }} onDeleted={(id) => { if (id === draftId) { setDraftId(''); setParams({}, { replace: true }); } }} />
             <ContactPicker open={picker === 'contacts'} onClose={() => setPicker(null)} onPick={(c) => {
                 setBuyer({ idType: c.idType, id: c.identification, name: c.legalName, email: c.email ?? '', address: c.address ?? '' }); setPicker(null);
             }} />
@@ -149,6 +189,30 @@ export default function NewInvoice() {
                 setLines(onlyBlank ? [line] : [...lines, line]); setPicker(null);
             }} />
         </>
+    );
+}
+
+type Draft = { id: string; buyerName: string | null; total: number; updatedAt: string };
+
+function DraftsDialog({ open, onClose, onPick, onDeleted }: { open: boolean; onClose: () => void; onPick: (id: string) => void; onDeleted: (id: string) => void }) {
+    const drafts = useApi<Draft[]>(open ? 'api/v1/drafts' : null);
+    return (
+        <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
+            <DialogContent>
+                <DialogHeader><DialogTitle>Borradores</DialogTitle></DialogHeader>
+                <QueryState loading={drafts.loading} error={drafts.error} onRetry={drafts.reload}>
+                    <div className="max-h-80 divide-y overflow-y-auto rounded border">
+                        {drafts.data?.length === 0 && <p className="p-2 text-sm text-muted-foreground">Sin borradores</p>}
+                        {(drafts.data ?? []).map((d) => (
+                            <div key={d.id} className="flex items-center gap-2">
+                                <Item title={d.buyerName ?? 'Sin cliente'} subtitle={`${money(d.total)} · ${dateTime(d.updatedAt)}`} onClick={() => onPick(d.id)} />
+                                <Button size="icon" variant="ghost" aria-label="Eliminar borrador" onClick={async () => { await api.del(`api/v1/drafts/${encodeURIComponent(d.id)}`); onDeleted(d.id); await drafts.reload(); }}><Trash2 /></Button>
+                            </div>
+                        ))}
+                    </div>
+                </QueryState>
+            </DialogContent>
+        </Dialog>
     );
 }
 

@@ -1,4 +1,4 @@
-import { FileCode2, Printer, RotateCw } from 'lucide-react';
+import { FileCode2, FileDown, Printer, RotateCw } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
@@ -15,7 +15,7 @@ import { useApi } from '@/hooks/use-api';
 import { usePermissions } from '@/hooks/use-permissions';
 import { api, errorMessage } from '@/lib/api';
 import { dateTime, money } from '@/lib/format';
-import { DOCUMENT_TYPES, FINAL_STATES, downloadText, fetchText } from '@/lib/invoicing';
+import { DOCUMENT_TYPES, FINAL_STATES, downloadBinary, downloadText, fetchText } from '@/lib/invoicing';
 import type { FiscalDocument, VoidEligibility, VoidRequest } from '@/lib/invoicing-types';
 
 const Row = ({ label, children }: { label: string; children: React.ReactNode }) => (
@@ -46,6 +46,7 @@ export default function DocumentDetail() {
                     {!FINAL_STATES.has(d.state) && <Button variant="outline" onClick={() => run(async () => { await api.postEmpty(`${base}/retry`); setMessage('Reintento encolado'); await doc.reload(); })}><RotateCw />Reintentar envío</Button>}
                     {d.state === 'AUTHORIZED' && <>
                         <Button variant="outline" onClick={() => run(async () => setRide(await fetchText(`${base}/ride`, 'text/html')))}><Printer />RIDE</Button>
+                        <Button variant="outline" onClick={() => run(() => downloadBinary(`${base}/ride.pdf`, `${d.accessKey}.pdf`, 'application/pdf'))}><FileDown />PDF</Button>
                         <Button variant="outline" onClick={() => run(async () => downloadText(await fetchText(`${base}/xml?kind=XML_AUTHORIZED`, 'application/xml'), `${d.accessKey}.xml`, 'application/xml'))}><FileCode2 />XML</Button>
                     </>}
                 </div>} />

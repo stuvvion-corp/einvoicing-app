@@ -10,15 +10,18 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { TaxpayerLookup } from '@/components/shared/taxpayer-lookup';
 import { useApi } from '@/hooks/use-api';
 import { api, errorMessage } from '@/lib/api';
 import { money, newIdempotencyKey } from '@/lib/format';
 import { BUYER_ID_TYPES, DECIMAL, PAYMENT_METHODS, VAT_RATES, ecuadorToday, previewTotals } from '@/lib/invoicing';
 import type { DocumentRow, DocumentSearchPage, EmissionPoint, FiscalDocument, InvoiceLine, Issuer } from '@/lib/invoicing-types';
+import { blankGuide, GuideForm, guidePayload } from './guide-form';
 import { decimalsAsNumbers, supportFromAccessKey, withheld, VAT_PERCENT_CODES } from '@/lib/vouchers';
 
-type Kind = 'credit-notes' | 'debit-notes' | 'withholdings';
-const TITLES: Record<Kind, string> = { 'credit-notes': 'Nota de crédito', 'debit-notes': 'Nota de débito', withholdings: 'Comprobante de retención' };
+type Kind = 'credit-notes' | 'debit-notes' | 'withholdings' | 'dispatch-guides' | 'purchase-settlements';
+const TITLES: Record<Kind, string> = { 'credit-notes': 'Nota de crédito', 'debit-notes': 'Nota de débito', withholdings: 'Comprobante de retención', 'dispatch-guides': 'Guía de remisión', 'purchase-settlements': 'Liquidación de compra' };
+const isNote = (k: Kind) => k === 'credit-notes' || k === 'debit-notes';
 const blankLine = (): InvoiceLine => ({ mainCode: '', description: '', quantity: '1', unitPrice: '', discount: '0', vat: 'FIFTEEN' });
 const blankRetention = () => ({ taxCode: '1', withholdingCode: '', base: '', percent: '' });
 const positive = (v: string) => DECIMAL.test(v) && Number(v) > 0;
@@ -46,6 +49,9 @@ export default function NewVoucher() {
     const [subject, setSubject] = useState({ idType: '04', id: '', name: '' });
     const [sustento, setSustento] = useState({ supportCode: '01', docNumber: '', issueDate: ecuadorToday(), subtotal: '', vat: 'FIFTEEN' });
     const [retentions, setRetentions] = useState([blankRetention()]);
+    // Guía de remisión y liquidación de compra.
+    const [guide, setGuide] = useState(blankGuide);
+    const [supplier, setSupplier] = useState({ idType: '05', id: '', name: '', address: '', email: '' });
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const attempt = useRef<{ body: string; key: string } | null>(null);
@@ -76,6 +82,17 @@ export default function NewVoucher() {
                     withholdings: retentions.map((r) => ({ ...r, withholdingCode: r.withholdingCode.trim() })),
                     paymentMethod: method,
                 }],
+            };
+        }
+        if (kind === 'dispatch-guides') return guidePayload(guide, issueDate);
+        if (kind === 'purchase-settlements') {
+            const totals = linesValid ? previewTotals(lines) : null;
+            if (!totals || !supplier.id.trim() || !supplier.name.trim()) return null;
+            return {
+                issueDate,
+                supplier: { idType: supplier.idType, id: supplier.id.trim(), name: supplier.name.trim(), address: supplier.address.trim() || null, email: supplier.email.trim() || null },
+                lines: lines.map((l) => ({ ...l, mainCode: l.mainCode.trim(), description: l.description.trim(), discount: l.discount || '0' })),
+                payments: [{ method, total: totals.total }],
             };
         }
         if (!invoice || !support) return null;
@@ -117,7 +134,7 @@ export default function NewVoucher() {
 
     return (
         <>
-            <PageHeader title={TITLES[kind]} />
+            <PageHeader title={TITLES[kind]} description={kind === 'purchase-settlements' && linesValid ? `Total ${money(previewTotals(lines)?.total)}` : undefined} />
             <QueryState loading={issuers.loading} error={issuers.error} onRetry={issuers.reload}>
                 {issuers.data?.length === 0 ? <Alert>Registre un emisor en Emisores antes de emitir.</Alert> : <div className="grid gap-4">
                     <Card>
@@ -128,7 +145,7 @@ export default function NewVoucher() {
                         </CardContent>
                     </Card>
 
-                    {kind !== 'withholdings' && <Card>
+                    {isNote(kind) && <Card>
                         <CardHeader className="flex flex-row items-center justify-between"><CardTitle className="text-sm">Factura que se modifica</CardTitle><Button size="sm" variant="outline" onClick={() => setPicking(true)}>Elegir factura</Button></CardHeader>
                         <CardContent className="grid gap-3 text-sm">
                             {invoice && support ? <p><span className="font-medium">{support.number}</span> · {invoice.buyerName} ({invoice.buyerId}) · {money(invoice.total)}</p> : <p className="text-muted-foreground">Solo facturas autorizadas por el SRI.</p>}
@@ -136,8 +153,23 @@ export default function NewVoucher() {
                         </CardContent>
                     </Card>}
 
-                    {kind === 'credit-notes' && <Card>
-                        <CardHeader className="flex flex-row items-center justify-between"><CardTitle className="text-sm">Detalle a acreditar</CardTitle><Button size="sm" variant="outline" onClick={() => setLines([...lines, blankLine()])}><Plus />Línea</Button></CardHeader>
+                    {kind === 'dispatch-guides' && <GuideForm value={guide} onChange={setGuide} />}
+
+                    {kind === 'purchase-settlements' && <Card>
+                        <CardHeader><CardTitle className="text-sm">Proveedor</CardTitle></CardHeader>
+                        <CardContent className="grid gap-3 md:grid-cols-3">
+                            <Field label="Tipo de identificación"><NativeSelect value={supplier.idType} onChange={(e) => setSupplier({ ...supplier, idType: e.target.value })}>{Object.entries(BUYER_ID_TYPES).filter(([k]) => k !== '07').map(([k, v]) => <option key={k} value={k}>{v}</option>)}</NativeSelect></Field>
+                            <Field label="Identificación"><Input value={supplier.id} maxLength={20} onChange={(e) => setSupplier({ ...supplier, id: e.target.value.trim() })} /></Field>
+                            <Field label="Nombres o razón social"><Input value={supplier.name} maxLength={300} onChange={(e) => setSupplier({ ...supplier, name: e.target.value })} /></Field>
+                            <div className="empty:hidden md:col-span-3"><TaxpayerLookup identification={supplier.id} onFound={(t) => setSupplier((c) => ({ ...c, name: t.legalName, address: t.address ?? c.address }))} /></div>
+                            <Field label="Dirección"><Input value={supplier.address} maxLength={300} onChange={(e) => setSupplier({ ...supplier, address: e.target.value })} /></Field>
+                            <Field label="Correo (opcional)"><Input type="email" value={supplier.email} maxLength={300} onChange={(e) => setSupplier({ ...supplier, email: e.target.value.trim() })} /></Field>
+                            {paymentSelect}
+                        </CardContent>
+                    </Card>}
+
+                    {(kind === 'credit-notes' || kind === 'purchase-settlements') && <Card>
+                        <CardHeader className="flex flex-row items-center justify-between"><CardTitle className="text-sm">{kind === 'credit-notes' ? 'Detalle a acreditar' : 'Detalle de la compra'}</CardTitle><Button size="sm" variant="outline" onClick={() => setLines([...lines, blankLine()])}><Plus />Línea</Button></CardHeader>
                         <CardContent className="grid gap-3">
                             {lines.map((l, i) => (
                                 <div key={i} className="grid gap-2 rounded border p-3 md:grid-cols-12">

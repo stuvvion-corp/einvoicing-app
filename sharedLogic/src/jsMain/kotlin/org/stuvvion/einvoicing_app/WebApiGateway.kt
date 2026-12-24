@@ -5,6 +5,7 @@ import kotlin.js.Promise
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.promise
+import org.stuvvion.einvoicing_app.facade.ApiBytesResponse
 import org.stuvvion.einvoicing_app.facade.ApiGatewayCore
 import org.stuvvion.einvoicing_app.facade.ApiResponse
 import org.stuvvion.einvoicing_app.facade.SessionFacade
@@ -30,6 +31,10 @@ class WebApiGateway internal constructor(private val session: SessionFacade) {
     /** GET de contenido no JSON (HTML, XML, CSV) con el mismo Bearer; `accept` es el tipo esperado. */
     fun requestText(path: String, accept: String): Promise<ApiResponse> =
         scope.promise { core.execute("GET", path, null, accept = accept) }
+
+    /** GET binario (PDF) con el mismo Bearer; `bytes` llega a JS como Int8Array. */
+    fun download(path: String, accept: String): Promise<ApiBytesResponse> =
+        scope.promise { core.download(path, accept) }
 
     /** Carga del certificado .p12 (multipart). `p12` llega como Int8Array desde `File.arrayBuffer()`. */
     fun uploadCertificate(issuerId: String, p12: ByteArray, password: String): Promise<ApiResponse> = scope.promise {
