@@ -15,6 +15,9 @@ import org.stuvvion.einvoicing_app.features.invoicing.DocumentsScreen
 import org.stuvvion.einvoicing_app.features.invoicing.HomeScreen
 import org.stuvvion.einvoicing_app.features.invoicing.IssuersScreen
 import org.stuvvion.einvoicing_app.features.invoicing.NewInvoiceScreen
+import org.stuvvion.einvoicing_app.features.invoicing.NoteKind
+import org.stuvvion.einvoicing_app.features.invoicing.NoteScreen
+import org.stuvvion.einvoicing_app.features.invoicing.WithholdingScreen
 import org.stuvvion.einvoicing_app.features.observability.ObservabilityScreen
 import org.stuvvion.einvoicing_app.features.settings.SettingsScreen
 import org.stuvvion.einvoicing_app.ui.AppIcons
@@ -37,19 +40,27 @@ fun AppNavigation(user: SessionUser, container: AppContainer, appearance: String
     var route by remember { mutableStateOf<Route?>(Route.Home) } // null = pantalla "Más"
     var document by remember { mutableStateOf<String?>(null) }
     val open = { id: String -> document = id }
+    // Formularios que se abren sobre la sección actual: nota de una factura (con su clave de acceso) o retención nueva.
+    var note by remember { mutableStateOf<Pair<NoteKind, String>?>(null) }
+    var withholding by remember { mutableStateOf(false) }
     val doc = document
+    val closeForms = { note = null; withholding = false }
+    val emitted = { id: String -> closeForms(); route = Route.Documents; document = id }
 
     AdaptiveShell(
         items = Route.entries.filter { it != Route.Observability || isOwner }.map { NavItem(it.name, it.title, it.icon) },
-        primary = PRIMARY, current = route?.name, onSelect = { document = null; route = it?.let(Route::valueOf) },
-        onBack = if (doc != null) ({ document = null }) else null, username = user.username, onSignOut = onSignOut,
+        primary = PRIMARY, current = route?.name, onSelect = { closeForms(); document = null; route = it?.let(Route::valueOf) },
+        onBack = if (note != null || withholding) closeForms else if (doc != null) ({ document = null }) else null, username = user.username, onSignOut = onSignOut,
     ) {
-        if (doc != null) DocumentDetailScreen(container, doc, isOwner)
+        val pending = note
+        if (pending != null) NoteScreen(container, pending.first, pending.second, emitted)
+        else if (withholding) WithholdingScreen(container, emitted)
+        else if (doc != null) DocumentDetailScreen(container, doc, isOwner) { kind, accessKey -> note = kind to accessKey }
         else when (route) {
             null -> Unit
             Route.Home -> HomeScreen(container, user, onNewInvoice = { route = Route.NewInvoice }, onOpen = open)
             Route.NewInvoice -> NewInvoiceScreen(container, onEmitted = { id -> route = Route.Documents; document = id })
-            Route.Documents -> DocumentsScreen(container, onOpen = open)
+            Route.Documents -> DocumentsScreen(container, onOpen = open, onNewWithholding = { withholding = true })
             Route.Contacts -> ContactsScreen(container)
             Route.Catalog -> CatalogScreen(container)
             Route.Issuers -> IssuersScreen(container, isOwner)

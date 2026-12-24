@@ -78,6 +78,18 @@ class InvoicingApi(private val http: HttpClient) {
         }
     }
 
+    suspend fun emitCreditNote(request: EmitVoucherRequest<CreditNoteData>, idempotencyKey: String): ApiResult<FiscalDocument> = voucher("credit-notes", request, idempotencyKey)
+    suspend fun emitDebitNote(request: EmitVoucherRequest<DebitNoteData>, idempotencyKey: String): ApiResult<FiscalDocument> = voucher("debit-notes", request, idempotencyKey)
+    suspend fun emitWithholding(request: EmitVoucherRequest<WithholdingData>, idempotencyKey: String): ApiResult<FiscalDocument> = voucher("withholdings", request, idempotencyKey)
+
+    private suspend inline fun <reified T> voucher(path: String, request: T, idempotencyKey: String): ApiResult<FiscalDocument> = http.callApi {
+        post("$BASE/$path") {
+            header("Idempotency-Key", idempotencyKey)
+            contentType(ContentType.Application.Json)
+            setBody(request)
+        }
+    }
+
     suspend fun document(id: String): ApiResult<FiscalDocument> = http.callApi { get("$BASE/invoices/${id.seg()}") }
 
     /** Reintenta el envío de un comprobante pendiente (cola de contingencia). */

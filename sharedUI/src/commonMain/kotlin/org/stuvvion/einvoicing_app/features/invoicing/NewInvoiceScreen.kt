@@ -48,7 +48,7 @@ import org.stuvvion.einvoicing_app.ui.rememberLoader
 /** Fecha civil de Ecuador continental: la fecha de emisión del comprobante no depende de la zona del dispositivo. */
 internal fun ecuadorToday(): String = Clock.System.todayIn(TimeZone.of("America/Guayaquil")).toString()
 
-private class LineDraft(code: String = "", description: String = "", quantity: String = "1", price: String = "", vat: VatRate = VatRate.FIFTEEN) {
+internal class LineDraft(code: String = "", description: String = "", quantity: String = "1", price: String = "", vat: VatRate = VatRate.FIFTEEN) {
     var code by mutableStateOf(code)
     var description by mutableStateOf(description)
     var quantity by mutableStateOf(quantity)
@@ -180,7 +180,7 @@ fun NewInvoiceScreen(container: AppContainer, onEmitted: (String) -> Unit) {
 }
 
 @Composable
-private fun LineEditor(n: Int, l: LineDraft, net: String?, onRemove: (() -> Unit)?) {
+internal fun LineEditor(n: Int, l: LineDraft, net: String?, onRemove: (() -> Unit)?) {
     GlassCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -202,7 +202,7 @@ private fun LineEditor(n: Int, l: LineDraft, net: String?, onRemove: (() -> Unit
 }
 
 @Composable
-private fun ContactPicker(container: AppContainer, onDismiss: () -> Unit, onPick: (Contact) -> Unit) {
+internal fun ContactPicker(container: AppContainer, onDismiss: () -> Unit, onPick: (Contact) -> Unit) {
     var q by remember { mutableStateOf("") }
     var query by remember { mutableStateOf<String?>(null) }
     val page = rememberLoader(query) { container.invoicing.contacts(query, limit = 20) }
