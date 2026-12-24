@@ -55,4 +55,5 @@ El instalador de Windows es por usuario y no pide permisos de administrador. Los
 hasta que se agreguen los certificados de firma.
 
 ## Pendiente
-- Pantallas de notas de crédito/débito, retenciones, guías y liquidaciones (los endpoints existen en `VoucherController`).
+- En las apps nativas (`sharedUI`): detección por RUC, borradores, guías, liquidaciones, importación de contactos y webhooks (la web ya los tiene).
+- Descarga de comprobantes recibidos del SRI, asistente contable y compra de firma: no existen todavía en la API.

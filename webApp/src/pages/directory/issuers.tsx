@@ -2,6 +2,7 @@ import { Eye, KeyRound, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Field, FormDialog } from '@/components/shared/form-dialog';
 import { NativeSelect } from '@/components/shared/native-select';
+import { TaxpayerLookup } from '@/components/shared/taxpayer-lookup';
 import { PageHeader } from '@/components/shared/page-header';
 import { QueryState } from '@/components/shared/query-state';
 import { StatusBadge } from '@/components/shared/status-badge';
@@ -44,6 +45,10 @@ export default function Issuers() {
                     await issuers.reload();
                 }}>
                 <div className="grid grid-cols-2 gap-3">
+                    {open && <div className="col-span-2 empty:hidden"><TaxpayerLookup identification={f.taxId.length === 13 ? f.taxId : ''} onFound={(t) => setF((c) => ({
+                        ...c, legalName: t.legalName, tradeName: t.tradeName ?? c.tradeName, matrixAddress: t.address ?? c.matrixAddress,
+                        accountingRequired: t.accountingRequired === null ? c.accountingRequired : String(t.accountingRequired),
+                    }))} /></div>}
                     <Field label="RUC"><Input value={f.taxId} inputMode="numeric" maxLength={13} onChange={(e) => setF({ ...f, taxId: e.target.value.replace(/\D/g, '') })} /></Field>
                     <Field label="Obligado a contabilidad"><NativeSelect value={f.accountingRequired} onChange={(e) => setF({ ...f, accountingRequired: e.target.value })}><option value="false">No</option><option value="true">Sí</option></NativeSelect></Field>
                     <div className="col-span-2"><Field label="Razón social"><Input value={f.legalName} onChange={(e) => setF({ ...f, legalName: e.target.value })} /></Field></div>
