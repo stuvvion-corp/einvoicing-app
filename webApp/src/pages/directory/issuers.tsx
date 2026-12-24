@@ -1,4 +1,4 @@
-import { KeyRound, Plus } from 'lucide-react';
+import { Eye, KeyRound, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Field, FormDialog } from '@/components/shared/form-dialog';
 import { NativeSelect } from '@/components/shared/native-select';
@@ -14,6 +14,7 @@ import { usePermissions } from '@/hooks/use-permissions';
 import { api } from '@/lib/api';
 import { date } from '@/lib/format';
 import { uploadCertificate } from '@/lib/invoicing';
+import { PasswordReveal } from './password-reveal';
 import type { CertificateStatus, EmissionPoint, Establishment, Issuer } from '@/lib/invoicing-types';
 
 const CODE3 = /^\d{3}$/;
@@ -65,6 +66,7 @@ function IssuerCard({ issuer, owner, onChanged }: { issuer: Issuer; owner: boole
     const [password, setPassword] = useState('');
     const [code, setCode] = useState('');
     const [address, setAddress] = useState('');
+    const [revealing, setRevealing] = useState(false);
     const c = cert.data;
 
     return (
@@ -73,6 +75,7 @@ function IssuerCard({ issuer, owner, onChanged }: { issuer: Issuer; owner: boole
                 <div><CardTitle>{issuer.legalName}</CardTitle><p className="text-sm text-muted-foreground">{issuer.taxId} · {issuer.environment === 2 ? 'Producción' : 'Pruebas'}</p></div>
                 {owner && <div className="flex flex-wrap gap-2">
                     <Button size="sm" variant="outline" onClick={() => { setFile(null); setPassword(''); setDialog('cert'); }}><KeyRound />{issuer.hasCertificate ? 'Reemplazar firma' : 'Cargar firma'}</Button>
+                    {issuer.hasCertificate && <Button size="sm" variant="outline" onClick={() => setRevealing(true)}><Eye />Ver contraseña</Button>}
                     <Button size="sm" variant="outline" onClick={() => { setCode(''); setAddress(''); setDialog('est'); }}><Plus />Establecimiento</Button>
                 </div>}
             </CardHeader>
@@ -105,6 +108,7 @@ function IssuerCard({ issuer, owner, onChanged }: { issuer: Issuer; owner: boole
                 <Field label="Archivo"><Input type="file" accept=".p12,.pfx,application/x-pkcs12" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></Field>
                 <Field label="Contraseña"><Input type="password" autoComplete="off" value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
             </FormDialog>
+            <PasswordReveal base={base} open={revealing} onClose={() => setRevealing(false)} />
             <FormDialog open={dialog === 'est'} onOpenChange={(o) => { if (!o) setDialog(null); }} title="Nuevo establecimiento" submitLabel="Crear" canSubmit={CODE3.test(code) && !!address.trim()}
                 onSubmit={async () => { await api.post(`${base}/establishments`, { code, address: address.trim() }); await establishments.reload(); }}>
                 <Field label="Código (001)"><Input value={code} inputMode="numeric" maxLength={3} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} /></Field>
