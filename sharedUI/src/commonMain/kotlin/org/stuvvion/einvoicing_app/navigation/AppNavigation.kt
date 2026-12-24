@@ -18,20 +18,19 @@ import org.stuvvion.einvoicing_app.features.invoicing.NewInvoiceScreen
 import org.stuvvion.einvoicing_app.features.invoicing.NoteKind
 import org.stuvvion.einvoicing_app.features.invoicing.NoteScreen
 import org.stuvvion.einvoicing_app.features.invoicing.WithholdingScreen
-import org.stuvvion.einvoicing_app.features.observability.ObservabilityScreen
 import org.stuvvion.einvoicing_app.features.settings.SettingsScreen
 import org.stuvvion.einvoicing_app.ui.AppIcons
 
 enum class Route(val title: String, val icon: ImageVector) {
     Home("Inicio", AppIcons.Home), NewInvoice("Facturar", AppIcons.NewInvoice), Documents("Comprobantes", AppIcons.Documents),
     Contacts("Contactos", AppIcons.Contacts), Catalog("Catálogo", AppIcons.Catalog), Issuers("Emisores", AppIcons.Issuers),
-    Observability("Observabilidad", AppIcons.Observability), Settings("Ajustes", AppIcons.Settings),
+    Settings("Ajustes", AppIcons.Settings),
 }
 
 private val PRIMARY = setOf(Route.Home.name, Route.NewInvoice.name, Route.Documents.name)
 
 /**
- * Todo miembro de la organización emite y consulta; las acciones administrativas (emisores, anulación) y la observabilidad
+ * Todo miembro de la organización emite y consulta; las acciones administrativas (emisores, anulación) 
  * se muestran solo a OWNER, y el backend las vuelve a autorizar.
  */
 @Composable
@@ -48,7 +47,7 @@ fun AppNavigation(user: SessionUser, container: AppContainer, appearance: String
     val emitted = { id: String -> closeForms(); route = Route.Documents; document = id }
 
     AdaptiveShell(
-        items = Route.entries.filter { it != Route.Observability || isOwner }.map { NavItem(it.name, it.title, it.icon) },
+        items = Route.entries.map { NavItem(it.name, it.title, it.icon) },
         primary = PRIMARY, current = route?.name, onSelect = { closeForms(); document = null; route = it?.let(Route::valueOf) },
         onBack = if (note != null || withholding) closeForms else if (doc != null) ({ document = null }) else null, username = user.username, onSignOut = onSignOut,
     ) {
@@ -64,7 +63,6 @@ fun AppNavigation(user: SessionUser, container: AppContainer, appearance: String
             Route.Contacts -> ContactsScreen(container)
             Route.Catalog -> CatalogScreen(container)
             Route.Issuers -> IssuersScreen(container, isOwner)
-            Route.Observability -> ObservabilityScreen(container)
             Route.Settings -> SettingsScreen(user, appearance, onAppearance, onSignOut)
         }
     }

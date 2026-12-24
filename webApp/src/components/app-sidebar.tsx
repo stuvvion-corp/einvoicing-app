@@ -1,4 +1,4 @@
-import { Activity, BookOpen, Building2, FileDiff, FilePlus2, FileText, Home, Users as UsersIcon, Webhook } from 'lucide-react';
+import { BookOpen, Building2, FileDiff, FilePlus2, FileText, Home, Users as UsersIcon, Webhook } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import AppLogo from '@/components/app-logo';
 import { NavMain, type NavItem } from '@/components/nav-main';
@@ -18,7 +18,7 @@ export function AppSidebar() {
         { title: 'Contactos', to: '/contacts', icon: UsersIcon },
         { title: 'Catálogo', to: '/catalog', icon: BookOpen },
         { title: 'Emisores', to: '/issuers', icon: Building2 },
-        ...(owner ? [{ title: 'Observabilidad', to: '/observability', icon: Activity }, { title: 'Webhooks', to: '/webhooks', icon: Webhook }] : []),
+        ...(owner ? [{ title: 'Webhooks', to: '/webhooks', icon: Webhook }] : []),
     ];
     return (
         <Sidebar collapsible="icon" variant="sidebar">
