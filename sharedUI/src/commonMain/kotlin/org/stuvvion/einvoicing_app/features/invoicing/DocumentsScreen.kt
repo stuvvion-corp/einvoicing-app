@@ -52,7 +52,7 @@ private val STATE_FILTERS = listOf("AUTHORIZED", "PROCESSING", "SUBMISSION_UNCER
 
 /** Comprobantes emitidos: búsqueda (`/documents/search`), filtros por estado y paginación. */
 @Composable
-fun DocumentsScreen(container: AppContainer, onOpen: (String) -> Unit) {
+fun DocumentsScreen(container: AppContainer, onOpen: (String) -> Unit, onNewWithholding: () -> Unit) {
     val api = container.invoicing
     var q by remember { mutableStateOf("") }
     var state by remember { mutableStateOf<String?>(null) }
@@ -64,7 +64,10 @@ fun DocumentsScreen(container: AppContainer, onOpen: (String) -> Unit) {
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             STATE_FILTERS.forEach { s -> FilterChip(selected = state == s, onClick = { state = if (state == s) null else s }, label = { Text(statusLabel(s)) }) }
         }
-        Button(onClick = { filter = DocumentFilter(state = state, q = q.trim().ifBlank { null }) }) { Text("Buscar") }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = { filter = DocumentFilter(state = state, q = q.trim().ifBlank { null }) }) { Text("Buscar") }
+            OutlinedButton(onClick = onNewWithholding) { Text("Nueva retención") }
+        }
     }) {
         val data = page.data
         StateBox(page.loading, page.error, empty = data?.items?.isEmpty() == true, onRetry = { page.reload() }) {
@@ -91,7 +94,7 @@ fun DocumentsScreen(container: AppContainer, onOpen: (String) -> Unit) {
  * Mientras el estado no es final se consulta de nuevo cada 5 s (el envío al SRI es asíncrono).
  */
 @Composable
-fun DocumentDetailScreen(container: AppContainer, id: String, isOwner: Boolean) {
+fun DocumentDetailScreen(container: AppContainer, id: String, isOwner: Boolean, onNote: (NoteKind, String) -> Unit) {
     val api = container.invoicing
     val doc = rememberLoader(id) { api.document(id) }
     val scope = rememberCoroutineScope()
@@ -130,6 +133,11 @@ fun DocumentDetailScreen(container: AppContainer, id: String, isOwner: Boolean) 
                 if (d.state == "AUTHORIZED") OutlinedButton(onClick = {
                     scope.launch { val r = api.xml(id); xml = r.getOrNull(); message = r.errorOrNull() }
                 }) { Text("Ver XML") }
+            }
+            // Las notas modifican una factura ya autorizada.
+            if (d.state == "AUTHORIZED" && d.documentType == DocumentTypes.INVOICE) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { onNote(NoteKind.CREDIT, d.accessKey) }) { Text("Nota de crédito") }
+                OutlinedButton(onClick = { onNote(NoteKind.DEBIT, d.accessKey) }) { Text("Nota de débito") }
             }
             message?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
             if (d.state == "AUTHORIZED") VoidSection(container, id, isOwner)

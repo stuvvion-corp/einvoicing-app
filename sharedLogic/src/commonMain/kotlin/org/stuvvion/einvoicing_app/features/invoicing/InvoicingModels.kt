@@ -244,3 +244,42 @@ data class VoidRequest(
 @Serializable data class VoidRequestBody(val reason: String)
 @Serializable data class FiledBody(val sriReference: String? = null)
 @Serializable data class ReceiverDecisionBody(val confirmed: Boolean)
+
+// ---- Comprobantes derivados (`/credit-notes`, `/debit-notes`, `/withholdings`): el punto de emisión va fuera de `data`. ----
+
+/** Documento que se modifica. `number` con guiones: 001-001-000000001. */
+@Serializable data class SupportDocument(val docCode: String, val number: String, val issueDate: String)
+
+@Serializable
+data class CreditNoteData(val issueDate: String, val buyer: Buyer, val support: SupportDocument, val reason: String, val lines: List<InvoiceLine>)
+
+@Serializable data class DebitReason(val reason: String, @Serializable(with = DecimalAsNumber::class) val amount: String)
+
+@Serializable
+data class DebitNoteData(val issueDate: String, val buyer: Buyer, val support: SupportDocument, val reasons: List<DebitReason>, val vat: String, val payments: List<InvoicePayment>)
+
+@Serializable
+data class SupportTax(
+    val taxCode: String, val percentCode: String, @Serializable(with = DecimalAsNumber::class) val base: String,
+    @Serializable(with = DecimalAsNumber::class) val rate: String, @Serializable(with = DecimalAsNumber::class) val amount: String,
+)
+
+/** `taxCode`: 1 renta, 2 IVA, 6 ISD. `withholdingCode`: código del catálogo del SRI. */
+@Serializable
+data class WithholdingLine(val taxCode: String, val withholdingCode: String, @Serializable(with = DecimalAsNumber::class) val base: String, @Serializable(with = DecimalAsNumber::class) val percent: String)
+
+/** `docNumber`: 15 dígitos sin guiones. */
+@Serializable
+data class WithholdingSupport(
+    val supportCode: String, val docCode: String, val docNumber: String, val issueDate: String,
+    @Serializable(with = DecimalAsNumber::class) val totalWithoutTaxes: String, @Serializable(with = DecimalAsNumber::class) val total: String,
+    val taxes: List<SupportTax>, val withholdings: List<WithholdingLine>, val paymentMethod: String,
+)
+
+@Serializable
+data class WithholdingData(
+    val issueDate: String, val subjectIdType: String, val subjectId: String, val subjectName: String, val fiscalPeriod: String,
+    val supports: List<WithholdingSupport>,
+)
+
+@Serializable data class EmitVoucherRequest<T>(val emissionPointId: String, val data: T)
