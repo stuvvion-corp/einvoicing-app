@@ -11,7 +11,6 @@ import DocumentDetail from '@/pages/documents/detail';
 import Documents from '@/pages/documents/index';
 import Home from '@/pages/home';
 import NewInvoice from '@/pages/invoices/new';
-import Observability from '@/pages/observability';
 import AppearancePage from '@/pages/settings/appearance';
 import NewVoucher from '@/pages/vouchers/new';
 import Webhooks from '@/pages/webhooks';
@@ -34,7 +33,6 @@ export const router = createBrowserRouter(
                 { path: '/contacts', element: <Contacts />, handle: crumbs(['Contactos', '/contacts']) },
                 { path: '/catalog', element: <Catalog />, handle: crumbs(['Catálogo', '/catalog']) },
                 { path: '/issuers', element: <Issuers />, handle: crumbs(['Emisores', '/issuers']) },
-                { path: '/observability', element: <Observability />, handle: crumbs(['Observabilidad', '/observability']) },
                 { path: '/webhooks', element: <Webhooks />, handle: crumbs(['Webhooks', '/webhooks']) },
                 {
                     path: '/settings', element: <SettingsLayout />, handle: crumbs(['Ajustes', '/settings/appearance']),

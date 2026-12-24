@@ -6,7 +6,7 @@ Repositorio independiente del backend (`stuvvion-corp/einvoicing`).
 | Módulo | Contenido |
 |---|---|
 | `sharedLogic` | Ktor + kotlinx.serialization: sesión, HTTP autenticado, contratos de `/api/v1` (emisores, comprobantes, facturas, anulación, contactos, catálogo, contingencia), cálculo exacto de totales (`InvoiceMath`, mismo criterio que `InvoiceCalculator`), clave de idempotencia y carga del certificado `.p12`. Targets Android, iOS (framework `SharedLogic`) y JS (librería npm `sharedLogic` con `.d.ts`). |
-| `sharedUI` | Compose Multiplatform (Android, iPhone, iPad, Mac y Windows): inicio/contingencia, nueva factura, comprobantes y detalle (reintento, RIDE, XML, anulación), contactos, catálogo, emisores con carga del `.p12`, observabilidad, ajustes. |
+| `sharedUI` | Compose Multiplatform (Android, iPhone, iPad, Mac y Windows): inicio/contingencia, nueva factura, comprobantes y detalle (reintento, RIDE, XML, anulación), contactos, catálogo, emisores con carga del `.p12`, ajustes. |
 | `iosApp` | Proyecto Xcode para iPhone y iPad (iOS 18.2). Muestra la interfaz de `sharedUI`; en Mac con Apple silicon también se puede instalar como app de iPad. |
 | `desktopApp` | Aplicación instalable para Mac y Windows con la interfaz de `sharedUI`. Guarda la sesión cifrada; la clave vive en el Llavero (Mac) o en el Administrador de credenciales (Windows). |
 | `androidApp` | Shell Android con flavors `dev`/`qa`/`prod`. |
