@@ -1,5 +1,6 @@
 package org.stuvvion.einvoicing_app.features.invoicing
 
+import org.stuvvion.einvoicing_app.core.i18n.tr
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -59,14 +60,14 @@ fun DocumentsScreen(container: AppContainer, onOpen: (String) -> Unit, onNewWith
     var filter by remember { mutableStateOf(DocumentFilter()) }
     val page = rememberLoader(filter) { api.searchDocuments(filter) }
 
-    Screen("Comprobantes", page.data?.let { "${it.total} en total" }, actions = {
-        OutlinedTextField(q, { q = it }, label = { Text("Número, clave de acceso, RUC o cliente") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+    Screen(tr("Comprobantes", "Documents"), page.data?.let { tr("${it.total} en total", "${it.total} in total") }, actions = {
+        OutlinedTextField(q, { q = it }, label = { Text(tr("Número, clave de acceso, RUC o cliente", "Number, access key, RUC or customer")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             STATE_FILTERS.forEach { s -> FilterChip(selected = state == s, onClick = { state = if (state == s) null else s }, label = { Text(statusLabel(s)) }) }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { filter = DocumentFilter(state = state, q = q.trim().ifBlank { null }) }) { Text("Buscar") }
-            OutlinedButton(onClick = onNewWithholding) { Text("Nueva retención") }
+            Button(onClick = { filter = DocumentFilter(state = state, q = q.trim().ifBlank { null }) }) { Text(tr("Buscar", "Search")) }
+            OutlinedButton(onClick = onNewWithholding) { Text(tr("Nueva retención", "New withholding")) }
         }
     }) {
         val data = page.data
@@ -82,8 +83,8 @@ fun DocumentsScreen(container: AppContainer, onOpen: (String) -> Unit, onNewWith
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (filter.offset > 0) TextButton(onClick = { filter = filter.copy(offset = maxOf(0, filter.offset - filter.limit)) }) { Text("Anterior") }
-                if (data != null && filter.offset + filter.limit < data.total) TextButton(onClick = { filter = filter.copy(offset = filter.offset + filter.limit) }) { Text("Siguiente") }
+                if (filter.offset > 0) TextButton(onClick = { filter = filter.copy(offset = maxOf(0, filter.offset - filter.limit)) }) { Text(tr("Anterior", "Previous")) }
+                if (data != null && filter.offset + filter.limit < data.total) TextButton(onClick = { filter = filter.copy(offset = filter.offset + filter.limit) }) { Text(tr("Siguiente", "Next")) }
             }
         }
     }
@@ -107,37 +108,37 @@ fun DocumentDetailScreen(container: AppContainer, id: String, isOwner: Boolean, 
         if (!d.isFinal) { delay(5_000); doc.reload() }
     }
 
-    Screen("Comprobante", doc.data?.accessKey) {
+    Screen(tr("Comprobante", "Document"), doc.data?.accessKey) {
         StateBox(doc.loading && doc.data == null, doc.error, onRetry = { doc.reload() }) {
             val d = doc.data ?: return@StateBox
             GlassCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { StatusChip(d.state); StatusChip(d.taxStatus, "SRI: ${statusLabel(d.taxStatus)}") }
-                    InfoRow("Tipo", DocumentTypes.LABELS[d.documentType] ?: d.documentType)
-                    InfoRow("Secuencial", d.sequential.toString().padStart(9, '0'))
-                    InfoRow("Ambiente", if (d.environment == 2) "Producción" else "Pruebas")
+                    InfoRow(tr("Tipo", "Type"), DocumentTypes.LABELS[d.documentType] ?: d.documentType)
+                    InfoRow(tr("Secuencial", "Sequence number"), d.sequential.toString().padStart(9, '0'))
+                    InfoRow(tr("Ambiente", "Environment"), if (d.environment == 2) tr("Producción", "Production") else tr("Pruebas", "Test"))
                     InfoRow("Total", money(d.total))
-                    InfoRow("Creado", dateTime(d.createdAt))
-                    InfoRow("Autorización", d.authorizationNumber ?: "—")
-                    InfoRow("Autorizado", dateTime(d.authorizedAt))
+                    InfoRow(tr("Creado", "Created"), dateTime(d.createdAt))
+                    InfoRow(tr("Autorización", "Authorization"), d.authorizationNumber ?: "—")
+                    InfoRow(tr("Autorizado", "Authorized"), dateTime(d.authorizedAt))
                     d.lastError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (!d.isFinal) OutlinedButton(onClick = {
-                    scope.launch { message = api.retry(id).errorOrNull() ?: "Reintento encolado"; doc.reload() }
-                }) { Text("Reintentar envío") }
+                    scope.launch { message = api.retry(id).errorOrNull() ?: tr("Reintento encolado", "Retry queued"); doc.reload() }
+                }) { Text(tr("Reintentar envío", "Retry submission")) }
                 OutlinedButton(onClick = {
                     scope.launch { val r = api.rideHtml(id); message = r.errorOrNull(); r.getOrNull()?.let { view("RIDE-${d.accessKey}.html", it) } }
-                }) { Text("Ver RIDE") }
+                }) { Text(tr("Ver RIDE", "View RIDE")) }
                 if (d.state == "AUTHORIZED") OutlinedButton(onClick = {
                     scope.launch { val r = api.xml(id); xml = r.getOrNull(); message = r.errorOrNull() }
-                }) { Text("Ver XML") }
+                }) { Text(tr("Ver XML", "View XML")) }
             }
             // Las notas modifican una factura ya autorizada.
             if (d.state == "AUTHORIZED" && d.documentType == DocumentTypes.INVOICE) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { onNote(NoteKind.CREDIT, d.accessKey) }) { Text("Nota de crédito") }
-                OutlinedButton(onClick = { onNote(NoteKind.DEBIT, d.accessKey) }) { Text("Nota de débito") }
+                OutlinedButton(onClick = { onNote(NoteKind.CREDIT, d.accessKey) }) { Text(tr("Nota de crédito", "Credit note")) }
+                OutlinedButton(onClick = { onNote(NoteKind.DEBIT, d.accessKey) }) { Text(tr("Nota de débito", "Debit note")) }
             }
             message?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
             if (d.state == "AUTHORIZED") VoidSection(container, id, isOwner)
@@ -147,9 +148,9 @@ fun DocumentDetailScreen(container: AppContainer, id: String, isOwner: Boolean, 
     xml?.let { content ->
         AlertDialog(
             onDismissRequest = { xml = null },
-            confirmButton = { TextButton(onClick = { xml = null }) { Text("Cerrar") } },
-            dismissButton = { TextButton(onClick = { xml = null; view("${doc.data?.accessKey ?: id}.xml", content) }) { Text("Abrir archivo") } },
-            title = { Text("XML autorizado") },
+            confirmButton = { TextButton(onClick = { xml = null }) { Text(tr("Cerrar", "Close")) } },
+            dismissButton = { TextButton(onClick = { xml = null; view("${doc.data?.accessKey ?: id}.xml", content) }) { Text(tr("Abrir archivo", "Open file")) } },
+            title = { Text(tr("XML autorizado", "Authorized XML")) },
             text = {
                 SelectionContainer {
                     Text(content, Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), fontFamily = FontFamily.Monospace, fontSize = 11.sp)
@@ -171,27 +172,27 @@ private fun VoidSection(container: AppContainer, id: String, isOwner: Boolean) {
     var cancelling by remember { mutableStateOf<VoidRequest?>(null) }
     val reloadAll = { eligibility.reload(); requests.reload() }
 
-    SectionTitle("Anulación")
+    SectionTitle(tr("Anulación", "Voiding"))
     GlassCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             eligibility.data?.let { e ->
                 Text(e.reason, style = MaterialTheme.typography.bodyMedium)
-                e.deadline?.let { InfoRow("Plazo", dateTime(it)) }
+                e.deadline?.let { InfoRow(tr("Plazo", "Deadline"), dateTime(it)) }
                 e.alternative?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                if (e.eligible && isOwner) Button(onClick = { requesting = true }) { Text("Solicitar anulación") }
+                if (e.eligible && isOwner) Button(onClick = { requesting = true }) { Text(tr("Solicitar anulación", "Request voiding")) }
             }
             eligibility.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             requests.data.orEmpty().forEach { r ->
-                GlassRow(r.reason, "${r.nextStep} · plazo ${dateTime(r.deadline)}", trailing = { StatusChip(r.status) })
+                GlassRow(r.reason, tr("${r.nextStep} · plazo ${dateTime(r.deadline)}", "${r.nextStep} · deadline ${dateTime(r.deadline)}"), trailing = { StatusChip(r.status) })
                 if (isOwner) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     when (r.status) {
                         "REQUESTED" -> {
-                            TextButton(onClick = { filing = r }) { Text("Presentada en SRI") }
-                            TextButton(onClick = { cancelling = r }) { Text("Cancelar") }
+                            TextButton(onClick = { filing = r }) { Text(tr("Presentada en SRI", "Filed with SRI")) }
+                            TextButton(onClick = { cancelling = r }) { Text(tr("Cancelar", "Cancel")) }
                         }
                         "FILED_IN_SRI" -> {
-                            TextButton(onClick = { deciding = r to true }) { Text("Receptor aceptó") }
-                            TextButton(onClick = { deciding = r to false }) { Text("Receptor rechazó") }
+                            TextButton(onClick = { deciding = r to true }) { Text(tr("Receptor aceptó", "Recipient accepted")) }
+                            TextButton(onClick = { deciding = r to false }) { Text(tr("Receptor rechazó", "Recipient rejected")) }
                         }
                     }
                 }
@@ -201,29 +202,29 @@ private fun VoidSection(container: AppContainer, id: String, isOwner: Boolean) {
 
     if (requesting) {
         var reason by remember { mutableStateOf("") }
-        FormDialog("Solicitar anulación", "Solicitar", canSubmit = reason.trim().length >= 5, onDismiss = { requesting = false }, submit = {
+        FormDialog(tr("Solicitar anulación", "Request voiding"), tr("Solicitar", "Request"), canSubmit = reason.trim().length >= 5, onDismiss = { requesting = false }, submit = {
             api.requestVoid(id, reason.trim()).errorOrNull().also { if (it == null) reloadAll() }
         }) {
-            OutlinedTextField(reason, { reason = it }, label = { Text("Motivo") }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(reason, { reason = it }, label = { Text(tr("Motivo", "Reason")) }, modifier = Modifier.fillMaxWidth())
         }
     }
     filing?.let { r ->
         var ref by remember { mutableStateOf("") }
-        FormDialog("Registrar presentación en el SRI", "Guardar", canSubmit = true, onDismiss = { filing = null }, submit = {
+        FormDialog(tr("Registrar presentación en el SRI", "Record SRI filing"), tr("Guardar", "Save"), canSubmit = true, onDismiss = { filing = null }, submit = {
             api.markVoidFiled(r.id, ref.trim().ifBlank { null }).errorOrNull().also { if (it == null) reloadAll() }
         }) {
-            OutlinedTextField(ref, { ref = it }, label = { Text("Referencia del SRI (opcional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(ref, { ref = it }, label = { Text(tr("Referencia del SRI (opcional)", "SRI reference (optional)")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
         }
     }
     deciding?.let { (r, confirmed) ->
         ConfirmDialog(
-            if (confirmed) "Confirmar anulación" else "Registrar rechazo",
-            if (confirmed) "El receptor aceptó la anulación en el portal del SRI." else "El receptor rechazó la anulación en el portal del SRI.",
-            "Registrar", onDismiss = { deciding = null },
+            if (confirmed) tr("Confirmar anulación", "Confirm voiding") else tr("Registrar rechazo", "Record rejection"),
+            if (confirmed) tr("El receptor aceptó la anulación en el portal del SRI.", "The recipient accepted the voiding in the SRI portal.") else tr("El receptor rechazó la anulación en el portal del SRI.", "The recipient rejected the voiding in the SRI portal."),
+            tr("Registrar", "Record"), onDismiss = { deciding = null },
         ) { api.voidReceiverDecision(r.id, confirmed).errorOrNull().also { if (it == null) reloadAll() } }
     }
     cancelling?.let { r ->
-        ConfirmDialog("Cancelar solicitud", "La solicitud de anulación quedará cancelada.", "Cancelar solicitud", onDismiss = { cancelling = null }) {
+        ConfirmDialog(tr("Cancelar solicitud", "Cancel request"), tr("La solicitud de anulación quedará cancelada.", "The voiding request will be cancelled."), tr("Cancelar solicitud", "Cancel request"), onDismiss = { cancelling = null }) {
             api.cancelVoid(r.id).errorOrNull().also { if (it == null) reloadAll() }
         }
     }

@@ -10,6 +10,7 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { usePermissions } from '@/hooks/use-permissions';
 import { useSession } from '@/hooks/use-session';
 import { signOutEverywhere } from '@/lib/sso';
+import { tr } from '@/i18n/tr';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -43,8 +44,8 @@ export function NavUser() {
     const { state } = useSidebar();
     const isMobile = useIsMobile();
     const { theme, toggle } = useAppearance();
-    const name = resolveDisplayName(snap) || 'Usuario';
-    const roleLabels = owner ? ['Administrador'] : ['Operador'];
+    const name = resolveDisplayName(snap) || tr('Usuario');
+    const roleLabels = owner ? [tr('Administrador')] : [tr('Operador')];
     return (
         <SidebarMenu>
             <SidebarMenuItem>
@@ -54,7 +55,7 @@ export function NavUser() {
                             <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary to-[color-mix(in_oklch,var(--primary),#f472b6_55%)] text-xs font-semibold uppercase text-primary-foreground">{initials(name)}</div>
                             <div className="grid flex-1 text-left text-sm leading-tight">
                                 <span className="truncate font-medium">{name}</span>
-                                <span className="truncate text-xs text-muted-foreground">{roleLabels.join(', ') || 'Colaborador'}</span>
+                                <span className="truncate text-xs text-muted-foreground">{roleLabels.join(', ') || tr('Colaborador')}</span>
                             </div>
                             <ChevronsUpDown className="ml-auto size-4" />
                         </DropdownMenuTrigger>
@@ -65,15 +66,15 @@ export function NavUser() {
                                 <div className="truncate text-sm font-medium">{name}</div>
                                 <div className="flex flex-wrap gap-1">
                                     {roleLabels.length === 0
-                                        ? <span className="text-xs text-muted-foreground">Colaborador</span>
+                                        ? <span className="text-xs text-muted-foreground">{tr('Colaborador')}</span>
                                         : roleLabels.map((r) => <Badge key={r} variant="secondary">{r}</Badge>)}
                                 </div>
                             </DropdownMenuLabel>
                         </DropdownMenuGroup>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem asChild><Link to="/settings/appearance"><Settings />Ajustes</Link></DropdownMenuItem>
-                        <DropdownMenuItem onClick={toggle}>{theme === 'dark' ? <Sun /> : <Moon />}{theme === 'dark' ? 'Tema claro' : 'Tema oscuro'}</DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => void signOutEverywhere()}><LogOut />Cerrar sesión</DropdownMenuItem>
+                        <DropdownMenuItem asChild><Link to="/settings/appearance"><Settings />{tr('Ajustes')}</Link></DropdownMenuItem>
+                        <DropdownMenuItem onClick={toggle}>{theme === 'dark' ? <Sun /> : <Moon />}{theme === 'dark' ? tr('Tema claro') : tr('Tema oscuro')}</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => void signOutEverywhere()}><LogOut />{tr('Cerrar sesión')}</DropdownMenuItem>
                     </DropdownMenuContent>
                 </DropdownMenu>
             </SidebarMenuItem>

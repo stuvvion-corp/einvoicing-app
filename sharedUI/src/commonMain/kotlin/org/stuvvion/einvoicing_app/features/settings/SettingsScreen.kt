@@ -1,5 +1,6 @@
 package org.stuvvion.einvoicing_app.features.settings
 
+import org.stuvvion.einvoicing_app.core.i18n.tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,21 +22,21 @@ import org.stuvvion.einvoicing_app.ui.SectionTitle
 /** Ajustes: identidad (Management), apariencia y cierre de sesión. La cuenta se administra en Management. */
 @Composable
 fun SettingsScreen(user: SessionUser, appearance: String, onAppearance: (String) -> Unit, onSignOut: () -> Unit) {
-    Screen("Ajustes", "Cuenta y preferencias") {
-        SectionTitle("Cuenta")
+    Screen(tr("Ajustes", "Settings"), tr("Cuenta y preferencias", "Account and preferences")) {
+        SectionTitle(tr("Cuenta", "Account"))
         GlassCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                InfoRow("Usuario", user.username)
-                InfoRow("Rol en la organización", when (user.organizationRole) { "OWNER" -> "Administrador"; "MEMBER" -> "Operador"; else -> user.organizationRole ?: "—" })
+                InfoRow(tr("Usuario", "User"), user.username)
+                InfoRow(tr("Rol en la organización", "Role in the organization"), when (user.organizationRole) { "OWNER" -> tr("Administrador", "Administrator"); "MEMBER" -> tr("Operador", "Operator"); else -> user.organizationRole ?: "—" })
             }
         }
-        SectionTitle("Apariencia")
+        SectionTitle(tr("Apariencia", "Appearance"))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("system" to "Sistema", "light" to "Claro", "dark" to "Oscuro").forEach { (v, label) ->
+            listOf("system" to tr("Sistema", "System"), "light" to tr("Claro", "Light"), "dark" to tr("Oscuro", "Dark")).forEach { (v, label) ->
                 if (appearance == v) Button(onClick = { onAppearance(v) }) { Text(label) } else OutlinedButton(onClick = { onAppearance(v) }) { Text(label) }
             }
         }
-        SectionTitle("Sesión")
-        OutlinedButton(onClick = onSignOut, modifier = Modifier.fillMaxWidth()) { Text("Cerrar sesión", color = MaterialTheme.colorScheme.error) }
+        SectionTitle(tr("Sesión", "Session"))
+        OutlinedButton(onClick = onSignOut, modifier = Modifier.fillMaxWidth()) { Text(tr("Cerrar sesión", "Sign out"), color = MaterialTheme.colorScheme.error) }
     }
 }

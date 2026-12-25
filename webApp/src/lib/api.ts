@@ -1,4 +1,5 @@
 import { gateway } from './session';
+import { tr } from '@/i18n/tr';
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
@@ -20,7 +21,7 @@ export function withQuery(path: string, query?: Query): string {
 
 async function parse<T>(res: { status: number; body: string; errorMessage?: string | null }): Promise<T> {
   if (res.status < 200 || res.status >= 300) {
-    throw new ApiError(res.status, res.errorMessage ?? (res.status === 0 ? 'Sin conexión con el servidor' : `Error HTTP ${res.status}`));
+    throw new ApiError(res.status, res.errorMessage ?? (res.status === 0 ? tr('Sin conexión con el servidor') : `Error HTTP ${res.status}`));
   }
   return (res.body ? JSON.parse(res.body) : undefined) as T;
 }
@@ -46,4 +47,4 @@ export const api = {
   del: <T,>(path: string) => request<T>('DELETE', path),
 };
 
-export const errorMessage = (e: unknown) => (e instanceof Error ? e.message : 'Error inesperado');
+export const errorMessage = (e: unknown) => (e instanceof Error ? e.message : tr('Error inesperado'));

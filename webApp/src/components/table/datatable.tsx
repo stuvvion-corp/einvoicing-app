@@ -13,6 +13,7 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
+import { tr } from '@/i18n/tr';
 
 declare module '@tanstack/react-table' {
     interface ColumnMeta<TData, TValue> {
@@ -74,7 +75,7 @@ export function DataTable<TData, TValue>({ columns, data, meta, emptyState }: Da
                     ) : (
                         <TableRow>
                             <TableCell colSpan={columns.length} className="h-24 text-center">
-                                {emptyState ?? 'No results.'}
+                                {emptyState ?? tr('Sin resultados.')}
                             </TableCell>
                         </TableRow>
                     )}

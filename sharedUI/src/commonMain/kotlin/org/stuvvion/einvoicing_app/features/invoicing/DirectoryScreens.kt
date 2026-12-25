@@ -1,5 +1,6 @@
 package org.stuvvion.einvoicing_app.features.invoicing
 
+import org.stuvvion.einvoicing_app.core.i18n.tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -40,8 +41,8 @@ import org.stuvvion.einvoicing_app.ui.errorOrNull
 import org.stuvvion.einvoicing_app.ui.money
 import org.stuvvion.einvoicing_app.ui.rememberLoader
 
-private val CONTACT_KINDS = linkedMapOf("CUSTOMER" to "Cliente", "SUPPLIER" to "Proveedor", "BOTH" to "Cliente y proveedor")
-private val ITEM_KINDS = linkedMapOf("PRODUCT" to "Producto", "SERVICE" to "Servicio")
+private val CONTACT_KINDS = linkedMapOf("CUSTOMER" to tr("Cliente", "Customer"), "SUPPLIER" to tr("Proveedor", "Supplier"), "BOTH" to tr("Cliente y proveedor", "Customer and supplier"))
+private val ITEM_KINDS = linkedMapOf("PRODUCT" to tr("Producto", "Product"), "SERVICE" to tr("Servicio", "Service"))
 private val CODE3 = Regex("""\d{3}""")
 
 /** Contactos (`/contacts`): búsqueda, alta, edición y baja. */
@@ -56,11 +57,11 @@ fun ContactsScreen(container: AppContainer) {
     var creating by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<Contact?>(null) }
 
-    Screen("Contactos", page.data?.let { "${it.total} registrados" }, actions = {
-        OutlinedTextField(q, { q = it }, label = { Text("Nombre o identificación") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+    Screen(tr("Contactos", "Contacts"), page.data?.let { tr("${it.total} registrados", "${it.total} registered") }, actions = {
+        OutlinedTextField(q, { q = it }, label = { Text(tr("Nombre o identificación", "Name or ID number")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { query = q.trim().ifBlank { null }; offset = 0 }) { Text("Buscar") }
-            OutlinedButton(onClick = { creating = true }) { Text("Nuevo contacto") }
+            Button(onClick = { query = q.trim().ifBlank { null }; offset = 0 }) { Text(tr("Buscar", "Search")) }
+            OutlinedButton(onClick = { creating = true }) { Text(tr("Nuevo contacto", "New contact")) }
         }
     }) {
         val data = page.data
@@ -81,7 +82,7 @@ fun ContactsScreen(container: AppContainer) {
         }
     }
     deleting?.let { c ->
-        ConfirmDialog("Eliminar contacto", "Se eliminará ${c.legalName}. Los comprobantes ya emitidos no cambian.", "Eliminar", onDismiss = { deleting = null }) {
+        ConfirmDialog(tr("Eliminar contacto", "Delete contact"), tr("Se eliminará ${c.legalName}. Los comprobantes ya emitidos no cambian.", "${c.legalName} will be deleted. Documents already issued do not change."), tr("Eliminar", "Delete"), onDismiss = { deleting = null }) {
             api.deleteContact(c.id).errorOrNull().also { if (it == null) page.reload() }
         }
     }
@@ -98,19 +99,19 @@ private fun ContactForm(c: Contact?, onDismiss: () -> Unit, onDelete: (() -> Uni
     var phone by remember { mutableStateOf(c?.phone.orEmpty()) }
     var address by remember { mutableStateOf(c?.address.orEmpty()) }
     val valid = identification.isNotBlank() && legalName.isNotBlank() && (email.isBlank() || '@' in email)
-    FormDialog(if (c == null) "Nuevo contacto" else "Editar contacto", "Guardar", valid, onDismiss, submit = {
+    FormDialog(if (c == null) tr("Nuevo contacto", "New contact") else tr("Editar contacto", "Edit contact"), tr("Guardar", "Save"), valid, onDismiss, submit = {
         save(ContactRequest(kind, idType, identification.trim(), legalName.trim(), tradeName.trim().ifBlank { null }, email.trim().ifBlank { null },
             phone.trim().ifBlank { null }, address.trim().ifBlank { null }))
     }) {
-        Picker("Tipo de contacto", CONTACT_KINDS.keys.toList(), kind, { CONTACT_KINDS.getValue(it) }, { kind = it ?: "CUSTOMER" })
-        Picker("Tipo de identificación", BuyerIdTypes.LABELS.keys.toList(), idType, { BuyerIdTypes.LABELS.getValue(it) }, { idType = it ?: "05" })
-        OutlinedTextField(identification, { identification = it.trim() }, label = { Text("Identificación") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(legalName, { legalName = it }, label = { Text("Razón social") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(tradeName, { tradeName = it }, label = { Text("Nombre comercial") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(email, { email = it.trim() }, label = { Text("Correo") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(phone, { phone = it }, label = { Text("Teléfono") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(address, { address = it }, label = { Text("Dirección") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        if (onDelete != null) TextButton(onClick = onDelete) { Text("Eliminar contacto", color = MaterialTheme.colorScheme.error) }
+        Picker(tr("Tipo de contacto", "Contact type"), CONTACT_KINDS.keys.toList(), kind, { CONTACT_KINDS.getValue(it) }, { kind = it ?: "CUSTOMER" })
+        Picker(tr("Tipo de identificación", "ID type"), BuyerIdTypes.LABELS.keys.toList(), idType, { BuyerIdTypes.LABELS.getValue(it) }, { idType = it ?: "05" })
+        OutlinedTextField(identification, { identification = it.trim() }, label = { Text(tr("Identificación", "ID number")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(legalName, { legalName = it }, label = { Text(tr("Razón social", "Legal name")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(tradeName, { tradeName = it }, label = { Text(tr("Nombre comercial", "Trade name")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(email, { email = it.trim() }, label = { Text(tr("Correo", "Email")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(phone, { phone = it }, label = { Text(tr("Teléfono", "Phone")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(address, { address = it }, label = { Text(tr("Dirección", "Address")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        if (onDelete != null) TextButton(onClick = onDelete) { Text(tr("Eliminar contacto", "Delete contact"), color = MaterialTheme.colorScheme.error) }
     }
 }
 
@@ -126,18 +127,18 @@ fun CatalogScreen(container: AppContainer) {
     var creating by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<CatalogItem?>(null) }
 
-    Screen("Catálogo", page.data?.let { "${it.total} ítems" }, actions = {
-        OutlinedTextField(q, { q = it }, label = { Text("Código o nombre") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+    Screen(tr("Catálogo", "Catalog"), page.data?.let { tr("${it.total} ítems", "${it.total} items") }, actions = {
+        OutlinedTextField(q, { q = it }, label = { Text(tr("Código o nombre", "Code or name")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { query = q.trim().ifBlank { null }; offset = 0 }) { Text("Buscar") }
-            OutlinedButton(onClick = { creating = true }) { Text("Nuevo ítem") }
+            Button(onClick = { query = q.trim().ifBlank { null }; offset = 0 }) { Text(tr("Buscar", "Search")) }
+            OutlinedButton(onClick = { creating = true }) { Text(tr("Nuevo ítem", "New item")) }
         }
     }) {
         val data = page.data
         StateBox(page.loading, page.error, empty = data?.items?.isEmpty() == true, onRetry = { page.reload() }) {
             GlassCard(Modifier.fillMaxWidth()) {
                 data?.items.orEmpty().forEach { i ->
-                    GlassRow(i.name, "${i.code} · ${ITEM_KINDS[i.kind] ?: i.kind} · IVA ${VatRate.parse(i.vatRate)?.label ?: i.vatRate}",
+                    GlassRow(i.name, tr("${i.code} · ${ITEM_KINDS[i.kind] ?: i.kind} · IVA ${VatRate.parse(i.vatRate)?.label ?: i.vatRate}", "${i.code} · ${ITEM_KINDS[i.kind] ?: i.kind} · VAT ${VatRate.parse(i.vatRate)?.label ?: i.vatRate}"),
                         trailing = { Text(money(i.unitPrice)) }, onClick = { editing = i })
                 }
             }
@@ -153,20 +154,20 @@ fun CatalogScreen(container: AppContainer) {
         var price by remember { mutableStateOf(item?.unitPrice ?: "") }
         var vat by remember { mutableStateOf(VatRate.parse(item?.vatRate ?: "") ?: VatRate.FIFTEEN) }
         val valid = code.isNotBlank() && name.isNotBlank() && (Decimal.parse(price)?.let { it >= Decimal.ZERO } == true)
-        FormDialog(if (item == null) "Nuevo ítem" else "Editar ítem", "Guardar", valid, onDismiss = { creating = false; editing = null }, submit = {
+        FormDialog(if (item == null) tr("Nuevo ítem", "New item") else tr("Editar ítem", "Edit item"), tr("Guardar", "Save"), valid, onDismiss = { creating = false; editing = null }, submit = {
             val r = CatalogRequest(code.trim(), name.trim(), kind, price.trim(), vat.name)
             (if (item == null) api.createCatalogItem(r).errorOrNull() else api.updateCatalogItem(item.id, r).errorOrNull()).also { if (it == null) page.reload() }
         }) {
-            OutlinedTextField(code, { code = it.take(25) }, label = { Text("Código") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(name, { name = it.take(300) }, label = { Text("Nombre") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            Picker("Tipo", ITEM_KINDS.keys.toList(), kind, { ITEM_KINDS.getValue(it) }, { kind = it ?: "PRODUCT" })
-            OutlinedTextField(price, { price = it.trim() }, label = { Text("Precio unitario (sin IVA)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(code, { code = it.take(25) }, label = { Text(tr("Código", "Code")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(name, { name = it.take(300) }, label = { Text(tr("Nombre", "Name")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            Picker(tr("Tipo", "Type"), ITEM_KINDS.keys.toList(), kind, { ITEM_KINDS.getValue(it) }, { kind = it ?: "PRODUCT" })
+            OutlinedTextField(price, { price = it.trim() }, label = { Text(tr("Precio unitario (sin IVA)", "Unit price (before VAT)")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             Picker("IVA", VatRate.entries, vat, { it.label }, { vat = it ?: VatRate.FIFTEEN })
-            if (item != null) TextButton(onClick = { deleting = item; editing = null }) { Text("Eliminar ítem", color = MaterialTheme.colorScheme.error) }
+            if (item != null) TextButton(onClick = { deleting = item; editing = null }) { Text(tr("Eliminar ítem", "Delete item"), color = MaterialTheme.colorScheme.error) }
         }
     }
     deleting?.let { i ->
-        ConfirmDialog("Eliminar ítem", "Se eliminará ${i.name} del catálogo.", "Eliminar", onDismiss = { deleting = null }) {
+        ConfirmDialog(tr("Eliminar ítem", "Delete item"), tr("Se eliminará ${i.name} del catálogo.", "${i.name} will be removed from the catalog."), tr("Eliminar", "Delete"), onDismiss = { deleting = null }) {
             api.deleteCatalogItem(i.id).errorOrNull().also { if (it == null) page.reload() }
         }
     }
@@ -183,14 +184,14 @@ fun IssuersScreen(container: AppContainer, isOwner: Boolean) {
     var selected by remember { mutableStateOf<Issuer?>(null) }
     var creating by remember { mutableStateOf(false) }
 
-    Screen("Emisores", "Datos tributarios y firma electrónica", actions = {
-        if (isOwner) OutlinedButton(onClick = { creating = true }) { Text("Nuevo emisor") }
+    Screen(tr("Emisores", "Issuers"), tr("Datos tributarios y firma electrónica", "Tax details and electronic signature"), actions = {
+        if (isOwner) OutlinedButton(onClick = { creating = true }) { Text(tr("Nuevo emisor", "New issuer")) }
     }) {
-        StateBox(issuers.loading, issuers.error, empty = issuers.data?.isEmpty() == true, emptyText = "Sin emisores registrados", onRetry = { issuers.reload() }) {
+        StateBox(issuers.loading, issuers.error, empty = issuers.data?.isEmpty() == true, emptyText = tr("Sin emisores registrados", "No issuers yet"), onRetry = { issuers.reload() }) {
             GlassCard(Modifier.fillMaxWidth()) {
                 issuers.data.orEmpty().forEach { i ->
                     GlassRow(i.legalName, "${i.taxId} · ${if (i.environment == 2) "Producción" else "Pruebas"}",
-                        trailing = { Text(if (i.hasCertificate) "Firma ✓" else "Sin firma", color = if (i.hasCertificate) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error) },
+                        trailing = { Text(if (i.hasCertificate) tr("Firma ✓", "Signature ✓") else tr("Sin firma", "No signature"), color = if (i.hasCertificate) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error) },
                         onClick = { selected = if (selected?.id == i.id) null else i })
                 }
             }
@@ -205,22 +206,22 @@ fun IssuersScreen(container: AppContainer, isOwner: Boolean) {
         var address by remember { mutableStateOf("") }
         var accounting by remember { mutableStateOf(false) }
         var rimpe by remember { mutableStateOf("") }
-        FormDialog("Nuevo emisor", "Crear", taxId.length == 13 && legalName.isNotBlank() && address.isNotBlank(), onDismiss = { creating = false }, submit = {
+        FormDialog(tr("Nuevo emisor", "New issuer"), tr("Crear", "Create"), taxId.length == 13 && legalName.isNotBlank() && address.isNotBlank(), onDismiss = { creating = false }, submit = {
             api.createIssuer(CreateIssuerRequest(taxId = taxId, legalName = legalName.trim(), tradeName = tradeName.trim().ifBlank { null },
                 matrixAddress = address.trim(), accountingRequired = accounting, rimpeLegend = rimpe.trim().ifBlank { null }))
                 .errorOrNull().also { if (it == null) issuers.reload() }
         }) {
             OutlinedTextField(taxId, { taxId = it.filter(Char::isDigit).take(13) }, label = { Text("RUC") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(legalName, { legalName = it }, label = { Text("Razón social") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(tradeName, { tradeName = it }, label = { Text("Nombre comercial") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(address, { address = it }, label = { Text("Dirección matriz") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(rimpe, { rimpe = it }, label = { Text("Leyenda RIMPE (si aplica)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(legalName, { legalName = it }, label = { Text(tr("Razón social", "Legal name")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(tradeName, { tradeName = it }, label = { Text(tr("Nombre comercial", "Trade name")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(address, { address = it }, label = { Text(tr("Dirección matriz", "Head office address")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(rimpe, { rimpe = it }, label = { Text(tr("Leyenda RIMPE (si aplica)", "RIMPE legend (if it applies)")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(false to "No obligado a contabilidad", true to "Obligado a contabilidad").forEach { (v, label) ->
+                listOf(false to tr("No obligado a contabilidad", "Not required to keep accounts"), true to tr("Obligado a contabilidad", "Required to keep accounts")).forEach { (v, label) ->
                     if (accounting == v) Button(onClick = {}) { Text(label) } else OutlinedButton(onClick = { accounting = v }) { Text(label) }
                 }
             }
-            Text("Se crea en ambiente de pruebas.", style = MaterialTheme.typography.bodySmall)
+            Text(tr("Se crea en ambiente de pruebas.", "It is created in the test environment."), style = MaterialTheme.typography.bodySmall)
         }
     }
 }
@@ -235,65 +236,65 @@ private fun IssuerDetail(container: AppContainer, issuer: Issuer, isOwner: Boole
     var newEstablishment by remember { mutableStateOf(false) }
     var newPointFor by remember { mutableStateOf<Establishment?>(null) }
 
-    SectionTitle("Certificado de firma")
+    SectionTitle(tr("Certificado de firma", "Signing certificate"))
     GlassCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             val c = cert.data
             when {
-                !issuer.hasCertificate -> Text(if (isOwner) "Sin certificado. Cargue el archivo .p12 para poder emitir." else "Sin certificado. Un propietario debe cargarlo.", color = MaterialTheme.colorScheme.error)
+                !issuer.hasCertificate -> Text(if (isOwner) tr("Sin certificado. Cargue el archivo .p12 para poder emitir.", "No certificate. Upload the .p12 file to be able to issue.") else tr("Sin certificado. Un propietario debe cargarlo.", "No certificate. An owner must upload it."), color = MaterialTheme.colorScheme.error)
                 c != null -> {
-                    InfoRow("Titular", c.subject)
-                    InfoRow("Vigencia", "${day(c.notBefore)} → ${day(c.notAfter)}")
-                    InfoRow("Días para vencer", c.daysToExpiry.toString())
-                    if (c.expiringSoon) Text("El certificado vence pronto.", color = MaterialTheme.colorScheme.error)
+                    InfoRow(tr("Titular", "Holder"), c.subject)
+                    InfoRow(tr("Vigencia", "Validity"), "${day(c.notBefore)} → ${day(c.notAfter)}")
+                    InfoRow(tr("Días para vencer", "Days until expiry"), c.daysToExpiry.toString())
+                    if (c.expiringSoon) Text(tr("El certificado vence pronto.", "The certificate expires soon."), color = MaterialTheme.colorScheme.error)
                 }
                 else -> cert.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }
         }
     }
-    if (isOwner) OutlinedButton(onClick = { newCertificate = true }) { Text(if (issuer.hasCertificate) "Reemplazar certificado" else "Cargar certificado") }
-    SectionTitle("Establecimientos y puntos de emisión")
+    if (isOwner) OutlinedButton(onClick = { newCertificate = true }) { Text(if (issuer.hasCertificate) tr("Reemplazar certificado", "Replace certificate") else tr("Cargar certificado", "Upload certificate")) }
+    SectionTitle(tr("Establecimientos y puntos de emisión", "Establishments and issuing points"))
     StateBox(establishments.loading, establishments.error, empty = establishments.data?.isEmpty() == true, onRetry = { establishments.reload() }) {
         GlassCard(Modifier.fillMaxWidth()) {
             establishments.data.orEmpty().forEach { e ->
                 val ps = points.data.orEmpty().filter { it.establishmentId == e.id }
-                GlassRow("${e.code} · ${e.address}", ps.joinToString { it.label }.ifEmpty { "Sin puntos de emisión" },
-                    trailing = { if (!e.active) StatusChip("INACTIVE", "Inactivo") },
+                GlassRow("${e.code} · ${e.address}", ps.joinToString { it.label }.ifEmpty { tr("Sin puntos de emisión", "No issuing points") },
+                    trailing = { if (!e.active) StatusChip("INACTIVE", tr("Inactivo", "Inactive")) },
                     onClick = if (isOwner) ({ newPointFor = e }) else null)
             }
         }
     }
-    if (isOwner) OutlinedButton(onClick = { newEstablishment = true }) { Text("Nuevo establecimiento") }
+    if (isOwner) OutlinedButton(onClick = { newEstablishment = true }) { Text(tr("Nuevo establecimiento", "New establishment")) }
 
     if (newCertificate) {
         var file by remember { mutableStateOf<PickedFile?>(null) }
         var password by remember { mutableStateOf("") }
         val pick = rememberFilePicker(listOf("p12", "pfx")) { file = it }
-        FormDialog("Certificado de firma", "Cargar", file != null && password.isNotEmpty(), onDismiss = { newCertificate = false }, submit = {
+        FormDialog(tr("Certificado de firma", "Signing certificate"), tr("Cargar", "Upload"), file != null && password.isNotEmpty(), onDismiss = { newCertificate = false }, submit = {
             api.uploadCertificate(issuer.id, file!!.bytes, password).errorOrNull().also { if (it == null) { cert.reload(); onChanged() } }
         }) {
-            OutlinedButton(onClick = pick) { Text(file?.name ?: "Elegir archivo .p12") }
-            OutlinedTextField(password, { password = it }, label = { Text("Contraseña del certificado") }, singleLine = true, visualTransformation = PasswordVisualTransformation(),
+            OutlinedButton(onClick = pick) { Text(file?.name ?: tr("Elegir archivo .p12", "Choose .p12 file")) }
+            OutlinedTextField(password, { password = it }, label = { Text(tr("Contraseña del certificado", "Certificate password")) }, singleLine = true, visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), modifier = Modifier.fillMaxWidth())
-            Text("La contraseña se envía una sola vez y la app no la guarda.", style = MaterialTheme.typography.bodySmall)
+            Text(tr("La contraseña se envía una sola vez y la app no la guarda.", "The password is sent once and the app does not store it."), style = MaterialTheme.typography.bodySmall)
         }
     }
     if (newEstablishment) {
         var code by remember { mutableStateOf("") }
         var address by remember { mutableStateOf("") }
-        FormDialog("Nuevo establecimiento", "Crear", CODE3.matches(code) && address.isNotBlank(), onDismiss = { newEstablishment = false }, submit = {
+        FormDialog(tr("Nuevo establecimiento", "New establishment"), tr("Crear", "Create"), CODE3.matches(code) && address.isNotBlank(), onDismiss = { newEstablishment = false }, submit = {
             api.createEstablishment(issuer.id, CreateEstablishmentRequest(code, address.trim())).errorOrNull().also { if (it == null) establishments.reload() }
         }) {
-            OutlinedTextField(code, { code = it.filter(Char::isDigit).take(3) }, label = { Text("Código (001)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(address, { address = it }, label = { Text("Dirección") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(code, { code = it.filter(Char::isDigit).take(3) }, label = { Text(tr("Código (001)", "Code (001)")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(address, { address = it }, label = { Text(tr("Dirección", "Address")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
         }
     }
     newPointFor?.let { e ->
         var code by remember { mutableStateOf("") }
-        FormDialog("Nuevo punto de emisión en ${e.code}", "Crear", CODE3.matches(code), onDismiss = { newPointFor = null }, submit = {
+        FormDialog(tr("Nuevo punto de emisión en ${e.code}", "New issuing point in ${e.code}"), tr("Crear", "Create"), CODE3.matches(code), onDismiss = { newPointFor = null }, submit = {
             api.createEmissionPoint(issuer.id, e.id, CreateEmissionPointRequest(code)).errorOrNull().also { if (it == null) points.reload() }
         }) {
-            OutlinedTextField(code, { code = it.filter(Char::isDigit).take(3) }, label = { Text("Código (001)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(code, { code = it.filter(Char::isDigit).take(3) }, label = { Text(tr("Código (001)", "Code (001)")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
         }
     }
 }
@@ -301,7 +302,7 @@ private fun IssuerDetail(container: AppContainer, issuer: Issuer, isOwner: Boole
 @Composable
 internal fun Pager(offset: Int, total: Long?, limit: Int = 25, onOffset: (Int) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (offset > 0) TextButton(onClick = { onOffset(maxOf(0, offset - limit)) }) { Text("Anterior") }
-        if (total != null && offset + limit < total) TextButton(onClick = { onOffset(offset + limit) }) { Text("Siguiente") }
+        if (offset > 0) TextButton(onClick = { onOffset(maxOf(0, offset - limit)) }) { Text(tr("Anterior", "Previous")) }
+        if (total != null && offset + limit < total) TextButton(onClick = { onOffset(offset + limit) }) { Text(tr("Siguiente", "Next")) }
     }
 }

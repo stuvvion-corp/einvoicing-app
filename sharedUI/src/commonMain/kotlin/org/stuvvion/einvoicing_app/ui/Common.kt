@@ -1,5 +1,6 @@
 package org.stuvvion.einvoicing_app.ui
 
+import org.stuvvion.einvoicing_app.core.i18n.tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -80,12 +81,12 @@ fun Screen(title: String, subtitle: String? = null, actions: @Composable () -> U
 }
 
 @Composable
-fun StateBox(loading: Boolean, error: String?, empty: Boolean = false, emptyText: String = "Sin resultados", onRetry: () -> Unit, content: @Composable () -> Unit) {
+fun StateBox(loading: Boolean, error: String?, empty: Boolean = false, emptyText: String = tr("Sin resultados", "No results"), onRetry: () -> Unit, content: @Composable () -> Unit) {
     when {
         loading -> CircularProgressIndicator()
         error != null -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(error, color = MaterialTheme.colorScheme.error)
-            OutlinedButton(onClick = onRetry) { Text("Reintentar") }
+            OutlinedButton(onClick = onRetry) { Text(tr("Reintentar", "Retry")) }
         }
         empty -> Text(emptyText, style = MaterialTheme.typography.bodyMedium)
         else -> content()
@@ -119,9 +120,9 @@ fun ConfirmDialog(title: String, message: String, confirmLabel: String, onDismis
         title = { Text(title) },
         text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { Text(message); error?.let { Text(it, color = MaterialTheme.colorScheme.error) } } },
         confirmButton = {
-            Button(enabled = !busy, onClick = { busy = true; scope.launch { error = action(); busy = false; if (error == null) onDismiss() } }) { Text(if (busy) "Procesando…" else confirmLabel) }
+            Button(enabled = !busy, onClick = { busy = true; scope.launch { error = action(); busy = false; if (error == null) onDismiss() } }) { Text(if (busy) tr("Procesando…", "Processing…") else confirmLabel) }
         },
-        dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text("Cancelar") } },
+        dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text(tr("Cancelar", "Cancel")) } },
     )
 }
 
@@ -136,9 +137,9 @@ fun FormDialog(title: String, submitLabel: String, canSubmit: Boolean, onDismiss
         title = { Text(title) },
         text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) { content(); error?.let { Text(it, color = MaterialTheme.colorScheme.error) } } },
         confirmButton = {
-            Button(enabled = canSubmit && !busy, onClick = { busy = true; scope.launch { error = submit(); busy = false; if (error == null) onDismiss() } }) { Text(if (busy) "Guardando…" else submitLabel) }
+            Button(enabled = canSubmit && !busy, onClick = { busy = true; scope.launch { error = submit(); busy = false; if (error == null) onDismiss() } }) { Text(if (busy) tr("Guardando…", "Saving…") else submitLabel) }
         },
-        dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text("Cancelar") } },
+        dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text(tr("Cancelar", "Cancel")) } },
     )
 }
 
@@ -173,11 +174,11 @@ fun dateTime(iso: String?): String {
 fun num(v: Double): String = if (v == v.toLong().toDouble()) v.toLong().toString() else v.toString()
 
 fun statusLabel(s: String): String = when (s) {
-    "VALIDATING" -> "Validando"; "VALIDATION_FAILED" -> "Datos inválidos"; "GENERATED" -> "Generado"; "SIGNED" -> "Firmado"
-    "SUBMITTING" -> "Enviando"; "SUBMISSION_UNCERTAIN" -> "Envío incierto"; "SUBMITTED" -> "Recibido por el SRI"; "PROCESSING" -> "En proceso SRI"
-    "NONE" -> "Sin enviar"; "RECEIVED" -> "Recibido"; "VOIDED" -> "Anulado"
-    "AUTHORIZED" -> "Autorizado"; "NOT_AUTHORIZED" -> "No autorizado"; "RETURNED" -> "Devuelto"; "FAILED" -> "Fallido"
-    "REQUESTED" -> "Solicitada"; "FILED_IN_SRI" -> "Presentada en SRI"; "CONFIRMED" -> "Confirmada"; "REJECTED" -> "Rechazada"
-    "EXPIRED" -> "Vencida"; "CANCELLED" -> "Cancelada"; "NORMAL" -> "Normal"; "CONTINGENCY" -> "Contingencia"
+    "VALIDATING" -> tr("Validando", "Validating"); "VALIDATION_FAILED" -> tr("Datos inválidos", "Invalid data"); "GENERATED" -> tr("Generado", "Generated"); "SIGNED" -> tr("Firmado", "Signed")
+    "SUBMITTING" -> tr("Enviando", "Sending"); "SUBMISSION_UNCERTAIN" -> tr("Envío incierto", "Submission uncertain"); "SUBMITTED" -> tr("Recibido por el SRI", "Received by SRI"); "PROCESSING" -> tr("En proceso SRI", "Processing at SRI")
+    "NONE" -> tr("Sin enviar", "Not sent"); "RECEIVED" -> tr("Recibido", "Received"); "VOIDED" -> tr("Anulado", "Voided")
+    "AUTHORIZED" -> tr("Autorizado", "Authorized"); "NOT_AUTHORIZED" -> tr("No autorizado", "Not authorized"); "RETURNED" -> tr("Devuelto", "Returned"); "FAILED" -> tr("Fallido", "Failed")
+    "REQUESTED" -> tr("Solicitada", "Requested"); "FILED_IN_SRI" -> tr("Presentada en SRI", "Filed with SRI"); "CONFIRMED" -> tr("Confirmada", "Confirmed"); "REJECTED" -> tr("Rechazada", "Rejected")
+    "EXPIRED" -> tr("Vencida", "Expired"); "CANCELLED" -> tr("Cancelada", "Cancelled"); "NORMAL" -> "Normal"; "CONTINGENCY" -> tr("Contingencia", "Contingency")
     else -> s
 }

@@ -1,3 +1,4 @@
+import { locale } from '@/i18n/tr';
 /** Montos BigDecimal del backend (número o texto). Moneda por defecto USD (curso legal en Ecuador). */
 export function money(amount: number | string | null | undefined, currency = 'USD'): string {
   if (amount === null || amount === undefined || amount === '') return '—';
@@ -13,7 +14,7 @@ export function money(amount: number | string | null | undefined, currency = 'US
 export function dateTime(iso?: string | null): string {
   if (!iso) return '—';
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString('es-EC', { dateStyle: 'medium', timeStyle: 'short' });
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' });
 }
 
 /** Fechas AAAA-MM-DD son fechas civiles: se interpretan en hora local (no UTC) para no correr el día. */
@@ -21,7 +22,7 @@ export function date(iso?: string | null): string {
   if (!iso) return '—';
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
   const d = m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(iso);
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString('es-EC', { dateStyle: 'medium' });
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString(locale, { dateStyle: 'medium' });
 }
 
 /** Fecha civil local en AAAA-MM-DD, desplazada `offsetDays`. */

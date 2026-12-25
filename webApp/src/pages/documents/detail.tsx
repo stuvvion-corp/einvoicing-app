@@ -17,6 +17,7 @@ import { api, errorMessage } from '@/lib/api';
 import { dateTime, money } from '@/lib/format';
 import { DOCUMENT_TYPES, FINAL_STATES, downloadBinary, downloadText, fetchText } from '@/lib/invoicing';
 import type { FiscalDocument, VoidEligibility, VoidRequest } from '@/lib/invoicing-types';
+import { tr } from '@/i18n/tr';
 
 const Row = ({ label, children }: { label: string; children: React.ReactNode }) => (
     <div className="flex justify-between gap-4 py-1 text-sm"><span className="text-muted-foreground">{label}</span><span className="text-right font-medium break-all">{children}</span></div>
@@ -43,31 +44,31 @@ export default function DocumentDetail() {
 
     return (
         <>
-            <PageHeader title={d ? `${DOCUMENT_TYPES[d.documentType] ?? d.documentType} ${String(d.sequential).padStart(9, '0')}` : 'Comprobante'} description={d?.accessKey}
+            <PageHeader title={d ? `${DOCUMENT_TYPES[d.documentType] ?? d.documentType} ${String(d.sequential).padStart(9, '0')}` : tr('Comprobante')} description={d?.accessKey}
                 actions={d && <div className="flex flex-wrap gap-2">
-                    {!FINAL_STATES.has(d.state) && <Button variant="outline" onClick={() => run(async () => { await api.postEmpty(`${base}/retry`); setMessage('Reintento encolado'); await doc.reload(); })}><RotateCw />Reintentar envío</Button>}
+                    {!FINAL_STATES.has(d.state) && <Button variant="outline" onClick={() => run(async () => { await api.postEmpty(`${base}/retry`); setMessage(tr('Reintento encolado')); await doc.reload(); })}><RotateCw />{tr('Reintentar envío')}</Button>}
                     {d.state === 'AUTHORIZED' && <>
                         <Button variant="outline" onClick={() => run(async () => setRide(await fetchText(`${base}/ride`, 'text/html')))}><Printer />RIDE</Button>
                         <Button variant="outline" onClick={() => run(() => downloadBinary(`${base}/ride.pdf`, `${d.accessKey}.pdf`, 'application/pdf'))}><FileDown />PDF</Button>
                         <Button variant="outline" onClick={() => run(async () => downloadText(await fetchText(`${base}/xml?kind=XML_AUTHORIZED`, 'application/xml'), `${d.accessKey}.xml`, 'application/xml'))}><FileCode2 />XML</Button>
-                        <Button variant="outline" onClick={() => { setTo(''); setMailing(true); }}><Mail />Enviar por correo</Button>
+                        <Button variant="outline" onClick={() => { setTo(''); setMailing(true); }}><Mail />{tr('Enviar por correo')}</Button>
                     </>}
                 </div>} />
             {message && <Alert>{message}</Alert>}
-            <FormDialog open={mailing} onOpenChange={setMailing} title="Enviar por correo" description="Se adjuntan el PDF y el XML autorizado." submitLabel="Enviar"
-                onSubmit={async () => { await api.post(`${base}/email`, { to: to.trim() || null }); setMessage('Correo enviado'); }}>
-                <Field label="Destinatario (vacío: el correo del comprobante)"><Input type="email" value={to} onChange={(e) => setTo(e.target.value)} maxLength={254} /></Field>
+            <FormDialog open={mailing} onOpenChange={setMailing} title={tr('Enviar por correo')} description={tr('Se adjuntan el PDF y el XML autorizado.')} submitLabel={tr('Enviar')}
+                onSubmit={async () => { await api.post(`${base}/email`, { to: to.trim() || null }); setMessage(tr('Correo enviado')); }}>
+                <Field label={tr('Destinatario (vacío: el correo del comprobante)')}><Input type="email" value={to} onChange={(e) => setTo(e.target.value)} maxLength={254} /></Field>
             </FormDialog>
             <QueryState loading={doc.loading && !d} error={doc.error} onRetry={doc.reload}>
                 {d && <div className="grid gap-4 md:grid-cols-2">
                     <Card>
                         <CardHeader><CardTitle className="flex gap-2 text-sm"><StatusBadge value={d.state} /><StatusBadge value={d.taxStatus} /></CardTitle></CardHeader>
                         <CardContent>
-                            <Row label="Ambiente">{d.environment === 2 ? 'Producción' : 'Pruebas'}</Row>
-                            <Row label="Total">{money(d.total)}</Row>
-                            <Row label="Creado">{dateTime(d.createdAt)}</Row>
-                            <Row label="Autorización">{d.authorizationNumber ?? '—'}</Row>
-                            <Row label="Autorizado">{dateTime(d.authorizedAt)}</Row>
+                            <Row label={tr('Ambiente')}>{d.environment === 2 ? tr('Producción') : tr('Pruebas')}</Row>
+                            <Row label={tr('Total')}>{money(d.total)}</Row>
+                            <Row label={tr('Creado')}>{dateTime(d.createdAt)}</Row>
+                            <Row label={tr('Autorización')}>{d.authorizationNumber ?? '—'}</Row>
+                            <Row label={tr('Autorizado')}>{dateTime(d.authorizedAt)}</Row>
                             {d.lastError && <Alert variant="destructive" className="mt-2">{d.lastError}</Alert>}
                         </CardContent>
                     </Card>
@@ -101,43 +102,43 @@ function VoidCard({ base }: { base: string }) {
 
     return (
         <Card>
-            <CardHeader><CardTitle className="text-sm">Anulación</CardTitle></CardHeader>
+            <CardHeader><CardTitle className="text-sm">{tr('Anulación')}</CardTitle></CardHeader>
             <CardContent className="grid gap-3 text-sm">
                 {eligibility.error && <Alert variant="destructive">{eligibility.error}</Alert>}
                 {e && <>
                     <p>{e.reason}</p>
-                    {e.deadline && <p className="text-muted-foreground">Plazo: {dateTime(e.deadline)}</p>}
+                    {e.deadline && <p className="text-muted-foreground">{tr('Plazo:')}{' '}{dateTime(e.deadline)}</p>}
                     {e.alternative && <p className="text-muted-foreground">{e.alternative}</p>}
-                    {e.eligible && owner && <Button className="w-fit" variant="outline" onClick={() => { setReason(''); setRequesting(true); }}>Solicitar anulación</Button>}
+                    {e.eligible && owner && <Button className="w-fit" variant="outline" onClick={() => { setReason(''); setRequesting(true); }}>{tr('Solicitar anulación')}</Button>}
                 </>}
                 {(requests.data ?? []).map((r) => (
                     <div key={r.id} className="grid gap-1 rounded border p-2">
                         <div className="flex items-center justify-between"><span className="font-medium">{r.reason}</span><StatusBadge value={r.status} /></div>
-                        <span className="text-muted-foreground">{r.nextStep} · plazo {dateTime(r.deadline)}</span>
+                        <span className="text-muted-foreground">{r.nextStep}{' '}{tr('· plazo')}{' '}{dateTime(r.deadline)}</span>
                         {owner && r.status === 'REQUESTED' && <div className="flex gap-2">
-                            <Button size="sm" variant="outline" onClick={() => { setSriRef(''); setFiling(r); }}>Presentada en SRI</Button>
-                            <Button size="sm" variant="ghost" onClick={() => setCancelling(r)}>Cancelar</Button>
+                            <Button size="sm" variant="outline" onClick={() => { setSriRef(''); setFiling(r); }}>{tr('Presentada en SRI')}</Button>
+                            <Button size="sm" variant="ghost" onClick={() => setCancelling(r)}>{tr('Cancelar')}</Button>
                         </div>}
                         {owner && r.status === 'FILED_IN_SRI' && <div className="flex gap-2">
-                            <Button size="sm" variant="outline" onClick={() => setDecision({ r, confirmed: true })}>Receptor aceptó</Button>
-                            <Button size="sm" variant="ghost" onClick={() => setDecision({ r, confirmed: false })}>Receptor rechazó</Button>
+                            <Button size="sm" variant="outline" onClick={() => setDecision({ r, confirmed: true })}>{tr('Receptor aceptó')}</Button>
+                            <Button size="sm" variant="ghost" onClick={() => setDecision({ r, confirmed: false })}>{tr('Receptor rechazó')}</Button>
                         </div>}
                     </div>
                 ))}
             </CardContent>
-            <FormDialog open={requesting} onOpenChange={setRequesting} title="Solicitar anulación" submitLabel="Solicitar" canSubmit={reason.trim().length >= 5}
+            <FormDialog open={requesting} onOpenChange={setRequesting} title={tr('Solicitar anulación')} submitLabel={tr('Solicitar')} canSubmit={reason.trim().length >= 5}
                 onSubmit={async () => { await api.post(`${base}/void-requests`, { reason: reason.trim() }); await reload(); }}>
-                <Field label="Motivo"><Input value={reason} onChange={(ev) => setReason(ev.target.value)} /></Field>
+                <Field label={tr('Motivo')}><Input value={reason} onChange={(ev) => setReason(ev.target.value)} /></Field>
             </FormDialog>
-            <FormDialog open={!!filing} onOpenChange={(o) => { if (!o) setFiling(null); }} title="Registrar presentación en el SRI" submitLabel="Guardar"
+            <FormDialog open={!!filing} onOpenChange={(o) => { if (!o) setFiling(null); }} title={tr('Registrar presentación en el SRI')} submitLabel={tr('Guardar')}
                 onSubmit={async () => { if (filing) { await api.post(`${vr(filing)}/filed`, { sriReference: sriRef.trim() || null }); await reload(); } }}>
-                <Field label="Referencia del SRI (opcional)"><Input value={sriRef} onChange={(ev) => setSriRef(ev.target.value)} /></Field>
+                <Field label={tr('Referencia del SRI (opcional)')}><Input value={sriRef} onChange={(ev) => setSriRef(ev.target.value)} /></Field>
             </FormDialog>
-            <ConfirmDialog open={!!decision} onOpenChange={(o) => { if (!o) setDecision(null); }} title={decision?.confirmed ? 'Confirmar anulación' : 'Registrar rechazo'}
-                description={decision?.confirmed ? 'El receptor aceptó la anulación en el portal del SRI.' : 'El receptor rechazó la anulación en el portal del SRI.'}
-                confirmLabel="Registrar" onConfirm={async () => { if (decision) { await api.post(`${vr(decision.r)}/receiver-decision`, { confirmed: decision.confirmed }); await reload(); } }} />
-            <ConfirmDialog open={!!cancelling} onOpenChange={(o) => { if (!o) setCancelling(null); }} title="Cancelar solicitud" description="La solicitud de anulación quedará cancelada."
-                confirmLabel="Cancelar solicitud" destructive onConfirm={async () => { if (cancelling) { await api.postEmpty(`${vr(cancelling)}/cancel`); await reload(); } }} />
+            <ConfirmDialog open={!!decision} onOpenChange={(o) => { if (!o) setDecision(null); }} title={decision?.confirmed ? tr('Confirmar anulación') : tr('Registrar rechazo')}
+                description={decision?.confirmed ? tr('El receptor aceptó la anulación en el portal del SRI.') : tr('El receptor rechazó la anulación en el portal del SRI.')}
+                confirmLabel={tr('Registrar')} onConfirm={async () => { if (decision) { await api.post(`${vr(decision.r)}/receiver-decision`, { confirmed: decision.confirmed }); await reload(); } }} />
+            <ConfirmDialog open={!!cancelling} onOpenChange={(o) => { if (!o) setCancelling(null); }} title={tr('Cancelar solicitud')} description={tr('La solicitud de anulación quedará cancelada.')}
+                confirmLabel={tr('Cancelar solicitud')} destructive onConfirm={async () => { if (cancelling) { await api.postEmpty(`${vr(cancelling)}/cancel`); await reload(); } }} />
         </Card>
     );
 }

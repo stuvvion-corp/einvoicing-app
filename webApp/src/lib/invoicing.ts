@@ -2,22 +2,23 @@ import { previewInvoiceTotals } from 'sharedLogic';
 import { ApiError } from './api';
 import type { CertificateStatus, InvoiceLine, Totals } from './invoicing-types';
 import { gateway } from './session';
+import { tr } from '@/i18n/tr';
 
 export const DOCUMENT_TYPES: Record<string, string> = {
-    '01': 'Factura', '03': 'Liquidación de compra', '04': 'Nota de crédito', '05': 'Nota de débito', '06': 'Guía de remisión', '07': 'Comprobante de retención',
+    '01': tr('Factura'), '03': tr('Liquidación de compra'), '04': tr('Nota de crédito'), '05': tr('Nota de débito'), '06': tr('Guía de remisión'), '07': tr('Comprobante de retención'),
 };
-export const BUYER_ID_TYPES: Record<string, string> = { '04': 'RUC', '05': 'Cédula', '06': 'Pasaporte', '07': 'Consumidor final', '08': 'Identificación del exterior' };
+export const BUYER_ID_TYPES: Record<string, string> = { '04': 'RUC', '05': tr('Cédula'), '06': tr('Pasaporte'), '07': tr('Consumidor final'), '08': tr('Identificación del exterior') };
 export const CONSUMER_FINAL = { idType: '07', id: '9999999999999', name: 'CONSUMIDOR FINAL' };
 export const VAT_RATES: Record<string, string> = {
-    ZERO: '0 %', FIVE: '5 %', TWELVE: '12 %', THIRTEEN: '13 %', FOURTEEN: '14 %', FIFTEEN: '15 %', NOT_SUBJECT: 'No objeto de IVA', EXEMPT: 'Exento de IVA',
+    ZERO: '0 %', FIVE: '5 %', TWELVE: '12 %', THIRTEEN: '13 %', FOURTEEN: '14 %', FIFTEEN: '15 %', NOT_SUBJECT: tr('No objeto de IVA'), EXEMPT: tr('Exento de IVA'),
 };
 /** Formas de pago SRI más usadas. El catálogo está "por validar" en el backend: se admite cualquier código de 2 dígitos. */
 export const PAYMENT_METHODS: Record<string, string> = {
-    '01': 'Sin utilización del sistema financiero', '16': 'Tarjeta de débito', '19': 'Tarjeta de crédito', '20': 'Otros con utilización del sistema financiero',
+    '01': tr('Sin utilización del sistema financiero'), '16': tr('Tarjeta de débito'), '19': tr('Tarjeta de crédito'), '20': tr('Otros con utilización del sistema financiero'),
 };
 export const STATE_LABELS: Record<string, string> = {
-    AUTHORIZED: 'Autorizado', PROCESSING: 'En proceso SRI', SUBMITTED: 'Recibido por el SRI', SUBMISSION_UNCERTAIN: 'Envío incierto',
-    RETURNED: 'Devuelto', NOT_AUTHORIZED: 'No autorizado', VALIDATION_FAILED: 'Datos inválidos', FAILED: 'Fallido',
+    AUTHORIZED: tr('Autorizado'), PROCESSING: tr('En proceso SRI'), SUBMITTED: tr('Recibido por el SRI'), SUBMISSION_UNCERTAIN: tr('Envío incierto'),
+    RETURNED: tr('Devuelto'), NOT_AUTHORIZED: tr('No autorizado'), VALIDATION_FAILED: tr('Datos inválidos'), FAILED: tr('Fallido'),
 };
 export const FINAL_STATES = new Set(['VALIDATION_FAILED', 'AUTHORIZED', 'NOT_AUTHORIZED', 'RETURNED', 'FAILED']);
 export const DECIMAL = /^\d+(\.\d+)?$/;
@@ -70,7 +71,7 @@ export function invoiceJson(value: unknown): string {
     return JSON.stringify(value).replace(/"(quantity|unitPrice|discount|total|rate|bottles)":"(-?\d+(?:\.\d+)?)"/g, '"$1":$2');
 }
 
-export const FREQUENCIES: Record<string, string> = { WEEKLY: 'Cada semana', MONTHLY: 'Cada mes', YEARLY: 'Cada año' };
+export const FREQUENCIES: Record<string, string> = { WEEKLY: tr('Cada semana'), MONTHLY: tr('Cada mes'), YEARLY: tr('Cada año') };
 
 /** Fecha `AAAA-MM-DD` a `days` días de hoy en Ecuador. */
 export function inDays(days: number): string {
