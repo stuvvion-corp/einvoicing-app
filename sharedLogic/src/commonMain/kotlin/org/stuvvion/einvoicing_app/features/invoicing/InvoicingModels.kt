@@ -1,5 +1,6 @@
 package org.stuvvion.einvoicing_app.features.invoicing
 
+import org.stuvvion.einvoicing_app.core.i18n.tr
 import kotlinx.serialization.Serializable
 import org.stuvvion.einvoicing_app.core.money.DecimalAsNumber
 
@@ -12,8 +13,8 @@ import org.stuvvion.einvoicing_app.core.money.DecimalAsNumber
 object DocumentTypes {
     const val INVOICE = "01"
     val LABELS = linkedMapOf(
-        "01" to "Factura", "03" to "Liquidación de compra", "04" to "Nota de crédito",
-        "05" to "Nota de débito", "06" to "Guía de remisión", "07" to "Comprobante de retención",
+        "01" to tr("Factura", "Invoice"), "03" to tr("Liquidación de compra", "Purchase settlement"), "04" to tr("Nota de crédito", "Credit note"),
+        "05" to tr("Nota de débito", "Debit note"), "06" to tr("Guía de remisión", "Delivery note"), "07" to tr("Comprobante de retención", "Withholding receipt"),
     )
 }
 
@@ -21,7 +22,7 @@ object DocumentTypes {
 object BuyerIdTypes {
     const val CONSUMER_FINAL = "07"
     const val CONSUMER_FINAL_ID = "9999999999999"
-    val LABELS = linkedMapOf("04" to "RUC", "05" to "Cédula", "06" to "Pasaporte", "07" to "Consumidor final", "08" to "Identificación del exterior")
+    val LABELS = linkedMapOf("04" to "RUC", "05" to tr("Cédula", "National ID"), "06" to tr("Pasaporte", "Passport"), "07" to tr("Consumidor final", "Final consumer"), "08" to tr("Identificación del exterior", "Foreign ID"))
 }
 
 /**
@@ -30,8 +31,8 @@ object BuyerIdTypes {
  */
 object PaymentMethods {
     val LABELS = linkedMapOf(
-        "01" to "Sin utilización del sistema financiero", "16" to "Tarjeta de débito",
-        "19" to "Tarjeta de crédito", "20" to "Otros con utilización del sistema financiero",
+        "01" to tr("Sin utilización del sistema financiero", "Without using the financial system"), "16" to tr("Tarjeta de débito", "Debit card"),
+        "19" to tr("Tarjeta de crédito", "Credit card"), "20" to tr("Otros con utilización del sistema financiero", "Other, using the financial system"),
     )
     private val CODE = Regex("""\d{2}""")
     fun isValid(code: String) = CODE.matches(code)
@@ -40,7 +41,7 @@ object PaymentMethods {
 /** Tarifas de IVA aceptadas por el backend (enum IvaRate) y su porcentaje. */
 enum class VatRate(val percent: Int, val label: String) {
     ZERO(0, "0 %"), FIVE(5, "5 %"), TWELVE(12, "12 %"), THIRTEEN(13, "13 %"), FOURTEEN(14, "14 %"),
-    FIFTEEN(15, "15 %"), NOT_SUBJECT(0, "No objeto de IVA"), EXEMPT(0, "Exento de IVA");
+    FIFTEEN(15, "15 %"), NOT_SUBJECT(0, tr("No objeto de IVA", "Not subject to VAT")), EXEMPT(0, tr("Exento de IVA", "VAT exempt"));
 
     companion object { fun parse(v: String): VatRate? = entries.firstOrNull { it.name == v } }
 }

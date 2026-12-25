@@ -1,5 +1,8 @@
 package org.stuvvion.einvoicing_app
 
+import androidx.compose.ui.text.intl.Locale
+import org.stuvvion.einvoicing_app.core.i18n.I18n
+import org.stuvvion.einvoicing_app.core.i18n.tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,6 +32,7 @@ import org.stuvvion.einvoicing_app.ui.GlassTheme
 /** UI Compose (Android, iOS, macOS y Windows) de Facturación electrónica. Sesión y contratos viven en sharedLogic; la identidad la emite Management. */
 @Composable
 fun App(container: AppContainer) {
+    I18n.spanish = Locale.current.language == "es"
     val session = container.session
     val scope = rememberCoroutineScope()
     val state by session.state.collectAsState()
@@ -43,7 +47,7 @@ fun App(container: AppContainer) {
                     SessionState.Unknown, SessionState.SigningIn -> Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
                         CircularProgressIndicator()
                     }
-                    is SessionState.SignedOut -> AuthFlow(container, s.message, "STUVVION Facturación")
+                    is SessionState.SignedOut -> AuthFlow(container, s.message, tr("STUVVION Facturación", "STUVVION Invoicing"))
                     is SessionState.SignedIn -> AppNavigation(s.user, container, appearance, { appearance = it }) { scope.launch { container.signOut() } }
                 }
             }

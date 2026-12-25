@@ -1,5 +1,6 @@
 package org.stuvvion.einvoicing_app.navigation
 
+import org.stuvvion.einvoicing_app.core.i18n.tr
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,9 +23,9 @@ import org.stuvvion.einvoicing_app.features.settings.SettingsScreen
 import org.stuvvion.einvoicing_app.ui.AppIcons
 
 enum class Route(val title: String, val icon: ImageVector) {
-    Home("Inicio", AppIcons.Home), NewInvoice("Facturar", AppIcons.NewInvoice), Documents("Comprobantes", AppIcons.Documents),
-    Contacts("Contactos", AppIcons.Contacts), Catalog("Catálogo", AppIcons.Catalog), Issuers("Emisores", AppIcons.Issuers),
-    Settings("Ajustes", AppIcons.Settings),
+    Home(tr("Inicio", "Home"), AppIcons.Home), NewInvoice(tr("Facturar", "Invoice"), AppIcons.NewInvoice), Documents(tr("Comprobantes", "Documents"), AppIcons.Documents),
+    Contacts(tr("Contactos", "Contacts"), AppIcons.Contacts), Catalog(tr("Catálogo", "Catalog"), AppIcons.Catalog), Issuers(tr("Emisores", "Issuers"), AppIcons.Issuers),
+    Settings(tr("Ajustes", "Settings"), AppIcons.Settings),
 }
 
 private val PRIMARY = setOf(Route.Home.name, Route.NewInvoice.name, Route.Documents.name)
@@ -36,7 +37,7 @@ private val PRIMARY = setOf(Route.Home.name, Route.NewInvoice.name, Route.Docume
 @Composable
 fun AppNavigation(user: SessionUser, container: AppContainer, appearance: String, onAppearance: (String) -> Unit, onSignOut: () -> Unit) {
     val isOwner = user.organizationRole == "OWNER"
-    var route by remember { mutableStateOf<Route?>(Route.Home) } // null = pantalla "Más"
+    var route by remember { mutableStateOf<Route?>(Route.Home) } // null = pantalla tr("Más", "More")
     var document by remember { mutableStateOf<String?>(null) }
     val open = { id: String -> document = id }
     // Formularios que se abren sobre la sección actual: nota de una factura (con su clave de acceso) o retención nueva.

@@ -1,5 +1,6 @@
 package org.stuvvion.einvoicing_app.auth
 
+import org.stuvvion.einvoicing_app.core.i18n.tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -72,12 +73,12 @@ fun AuthFlow(container: AppContainer, initialMessage: String?, productName: Stri
             catch (e: CancellationException) { throw e }
             catch (e: AuthException) {
                 error = when {
-                    e.status == 0 -> "No se puede conectar con el servidor. Revisa tu conexión."
-                    e.isRateLimited -> "Demasiados intentos. Espera un momento e inténtalo de nuevo."
+                    e.status == 0 -> tr("No se puede conectar con el servidor. Revisa tu conexión.", "Cannot connect to the server. Check your connection.")
+                    e.isRateLimited -> tr("Demasiados intentos. Espera un momento e inténtalo de nuevo.", "Too many attempts. Wait a moment and try again.")
                     else -> e.message
                 }
             }
-            catch (e: Exception) { error = "Algo salió mal. Inténtalo de nuevo." }
+            catch (e: Exception) { error = tr("Algo salió mal. Inténtalo de nuevo.", "Something went wrong. Try again.") }
             busy = false
         }
     }
@@ -87,46 +88,46 @@ fun AuthFlow(container: AppContainer, initialMessage: String?, productName: Stri
             Column(Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("STUVVION", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                 Text(
-                    when (mode) { Mode.LOGIN -> productName; Mode.FORGOT -> "Recuperar contraseña"; Mode.RESET -> "Nueva contraseña" },
+                    when (mode) { Mode.LOGIN -> productName; Mode.FORGOT -> tr("Recuperar contraseña", "Recover password"); Mode.RESET -> tr("Nueva contraseña", "New password") },
                     style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold,
                 )
                 if (mode == Mode.LOGIN) {
-                    Text("Usa tu cuenta STUVVION", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(tr("Usa tu cuenta STUVVION", "Use your STUVVION account"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 info?.let { Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium) }
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
 
                 when (mode) {
                     Mode.LOGIN -> {
-                        Field("Correo", email, { email = it }, KeyboardType.Email)
-                        Field("Contraseña", password, { password = it }, KeyboardType.Password, secret = true, onSubmit = ::signIn)
+                        Field(tr("Correo", "Email"), email, { email = it }, KeyboardType.Email)
+                        Field(tr("Contraseña", "Password"), password, { password = it }, KeyboardType.Password, secret = true, onSubmit = ::signIn)
                         Spacer(Modifier.height(4.dp))
                         Button(
                             onClick = ::signIn,
                             enabled = email.isNotBlank() && password.isNotEmpty(),
                             modifier = Modifier.fillMaxWidth().height(52.dp), shape = CircleShape,
-                        ) { Text("Iniciar sesión") }
-                        TextButton(onClick = { go(Mode.FORGOT) }) { Text("¿Olvidaste tu contraseña?") }
+                        ) { Text(tr("Iniciar sesión", "Sign in")) }
+                        TextButton(onClick = { go(Mode.FORGOT) }) { Text(tr("¿Olvidaste tu contraseña?", "Forgot your password?")) }
                     }
                     Mode.FORGOT -> {
-                        Text("Te enviaremos un enlace si el correo está registrado.", style = MaterialTheme.typography.bodyMedium)
-                        Field("Correo", email, { email = it }, KeyboardType.Email)
+                        Text(tr("Te enviaremos un enlace si el correo está registrado.", "We will send you a link if the email is registered."), style = MaterialTheme.typography.bodyMedium)
+                        Field(tr("Correo", "Email"), email, { email = it }, KeyboardType.Email)
                         Button(
-                            onClick = { call({ info = "Revisa tu correo."; mode = Mode.RESET }) { container.auth.forgotPassword(email) } },
+                            onClick = { call({ info = tr("Revisa tu correo.", "Check your email."); mode = Mode.RESET }) { container.auth.forgotPassword(email) } },
                             enabled = email.isNotBlank() && !busy, modifier = Modifier.fillMaxWidth().height(48.dp), shape = CircleShape,
-                        ) { Text("Enviar enlace") }
-                        TextButton(onClick = { go(Mode.RESET) }) { Text("Ya tengo un código") }
-                        TextButton(onClick = { go(Mode.LOGIN) }) { Text("Volver") }
+                        ) { Text(tr("Enviar enlace", "Send link")) }
+                        TextButton(onClick = { go(Mode.RESET) }) { Text(tr("Ya tengo un código", "I already have a code")) }
+                        TextButton(onClick = { go(Mode.LOGIN) }) { Text(tr("Volver", "Back")) }
                     }
                     Mode.RESET -> {
-                        Field("Código del correo", token, { token = it }, KeyboardType.Text)
-                        Field("Nueva contraseña", password, { password = it }, KeyboardType.Password, secret = true)
-                        Text("Mínimo 12 caracteres.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Field(tr("Código del correo", "Code from the email"), token, { token = it }, KeyboardType.Text)
+                        Field(tr("Nueva contraseña", "New password"), password, { password = it }, KeyboardType.Password, secret = true)
+                        Text(tr("Mínimo 12 caracteres.", "At least 12 characters."), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Button(
-                            onClick = { call({ go(Mode.LOGIN); info = "Contraseña actualizada. Inicia sesión." }) { container.auth.resetPassword(token, password) } },
+                            onClick = { call({ go(Mode.LOGIN); info = tr("Contraseña actualizada. Inicia sesión.", "Password updated. Sign in.") }) { container.auth.resetPassword(token, password) } },
                             enabled = token.isNotBlank() && password.length >= 12 && !busy, modifier = Modifier.fillMaxWidth().height(48.dp), shape = CircleShape,
-                        ) { Text("Cambiar contraseña") }
-                        TextButton(onClick = { go(Mode.LOGIN) }) { Text("Volver") }
+                        ) { Text(tr("Cambiar contraseña", "Change password")) }
+                        TextButton(onClick = { go(Mode.LOGIN) }) { Text(tr("Volver", "Back")) }
                     }
                 }
             }

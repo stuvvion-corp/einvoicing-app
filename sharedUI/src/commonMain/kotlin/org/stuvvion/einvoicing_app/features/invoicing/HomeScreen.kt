@@ -1,5 +1,6 @@
 package org.stuvvion.einvoicing_app.features.invoicing
 
+import org.stuvvion.einvoicing_app.core.i18n.tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,21 +32,21 @@ fun HomeScreen(container: AppContainer, user: SessionUser, onNewInvoice: () -> U
     val contingency = rememberLoader(Unit) { api.contingency() }
     val recent = rememberLoader(Unit) { api.searchDocuments(DocumentFilter(limit = 5)) }
 
-    Screen("Inicio", user.username) {
-        Button(onClick = onNewInvoice) { Text("Nueva factura") }
+    Screen(tr("Inicio", "Home"), user.username) {
+        Button(onClick = onNewInvoice) { Text(tr("Nueva factura", "New invoice")) }
         contingency.data?.let { c ->
             GlassCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    StatusChip(c.mode, if (c.mode == "CONTINGENCY") "SRI sin respuesta" else "SRI operativo")
-                    InfoRow("Pendientes de autorización", c.pendingDocuments.toString())
+                    StatusChip(c.mode, if (c.mode == "CONTINGENCY") tr("SRI sin respuesta", "SRI not responding") else tr("SRI operativo", "SRI operational"))
+                    InfoRow(tr("Pendientes de autorización", "Pending authorization"), c.pendingDocuments.toString())
                     c.pendingByState.forEach { (s, n) -> InfoRow("  ${statusLabel(s)}", n.toString()) }
-                    c.sriUnavailableSince?.let { InfoRow("Sin respuesta desde", dateTime(it)) }
+                    c.sriUnavailableSince?.let { InfoRow(tr("Sin respuesta desde", "No response since"), dateTime(it)) }
                     if (c.mode == "CONTINGENCY") Text(c.note, style = MaterialTheme.typography.bodySmall)
                 }
             }
         }
-        SectionTitle("Últimos comprobantes")
-        StateBox(recent.loading, recent.error, empty = recent.data?.items?.isEmpty() == true, emptyText = "Aún no hay comprobantes", onRetry = { recent.reload() }) {
+        SectionTitle(tr("Últimos comprobantes", "Latest documents"))
+        StateBox(recent.loading, recent.error, empty = recent.data?.items?.isEmpty() == true, emptyText = tr("Aún no hay comprobantes", "No documents yet"), onRetry = { recent.reload() }) {
             GlassCard(Modifier.fillMaxWidth()) {
                 recent.data?.items.orEmpty().forEach { d ->
                     GlassRow("${d.number} · ${d.buyerName}", "${money(d.total)} · ${dateTime(d.createdAt)}", trailing = { StatusChip(d.state) }, onClick = { onOpen(d.id) })

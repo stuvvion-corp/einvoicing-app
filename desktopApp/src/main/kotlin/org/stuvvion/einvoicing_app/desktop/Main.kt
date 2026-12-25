@@ -1,5 +1,6 @@
 package org.stuvvion.einvoicing_app.desktop
 
+import java.util.Locale
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.unit.dp
@@ -22,7 +23,7 @@ fun main() {
     )
     val icon = BitmapPainter(ImageIO.read(object {}.javaClass.getResource("/icon.png")).toComposeImageBitmap())
     application {
-        Window(onCloseRequest = ::exitApplication, title = "STUVVION Facturación", icon = icon, state = rememberWindowState(width = 1280.dp, height = 820.dp)) {
+        Window(onCloseRequest = ::exitApplication, title = if (Locale.getDefault().language == "es") "STUVVION Facturación" else "STUVVION Invoicing", icon = icon, state = rememberWindowState(width = 1280.dp, height = 820.dp)) {
             window.minimumSize = Dimension(380, 560)
             App(container)
         }

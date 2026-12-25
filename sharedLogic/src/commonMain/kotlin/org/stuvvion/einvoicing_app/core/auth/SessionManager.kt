@@ -1,5 +1,6 @@
 package org.stuvvion.einvoicing_app.core.auth
 
+import org.stuvvion.einvoicing_app.core.i18n.tr
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -33,18 +34,18 @@ class SessionManager(
             if (!tokens.isExpired(now())) { cached = tokens; _state.value = signedIn(tokens); return }
             try {
                 val refreshed = refreshLocked(tokens)
-                _state.value = if (refreshed != null) signedIn(refreshed) else SessionState.SignedOut("La sesión expiró")
+                _state.value = if (refreshed != null) signedIn(refreshed) else SessionState.SignedOut(tr("La sesión expiró", "Your session expired"))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 // Transient failure (network): tokens are kept so a retry can succeed.
-                _state.value = SessionState.SignedOut("No se pudo restaurar la sesión")
+                _state.value = SessionState.SignedOut(tr("No se pudo restaurar la sesión", "The session could not be restored"))
             }
         }
     }
 
     suspend fun signIn(email: String, password: String) {
-        if (email.isBlank() || password.isEmpty()) { _state.value = SessionState.SignedOut("Ingresa tu correo y contraseña"); return }
+        if (email.isBlank() || password.isEmpty()) { _state.value = SessionState.SignedOut(tr("Ingresa tu correo y contraseña", "Enter your email and password")); return }
         _state.value = SessionState.SigningIn
         try {
             store(auth.login(email, password))
@@ -53,7 +54,7 @@ class SessionManager(
         } catch (e: AuthException) {
             _state.value = SessionState.SignedOut(messageFor(e))
         } catch (e: Exception) {
-            _state.value = SessionState.SignedOut("No se pudo iniciar sesión. Inténtalo de nuevo.")
+            _state.value = SessionState.SignedOut(tr("No se pudo iniciar sesión. Inténtalo de nuevo.", "Could not sign in. Try again."))
         }
     }
 
@@ -72,7 +73,7 @@ class SessionManager(
         if (staleAccessToken != null && current.accessToken != staleAccessToken) return@withLock current
         try {
             val refreshed = refreshLocked(current)
-            if (refreshed == null) _state.value = SessionState.SignedOut("La sesión expiró")
+            if (refreshed == null) _state.value = SessionState.SignedOut(tr("La sesión expiró", "Your session expired"))
             refreshed
         } catch (e: CancellationException) {
             throw e
@@ -122,11 +123,11 @@ class SessionManager(
         SessionState.SignedIn(parseSessionUser(tokens.accessToken) ?: SessionUser("unknown", "unknown", null, null, emptyList()))
 
     private fun messageFor(e: AuthException): String = when {
-        e.status == 0 -> "No se puede conectar con el servidor. Revisa tu conexión."
-        e.isRateLimited -> "Demasiados intentos. Espera un momento e inténtalo de nuevo."
-        e.status == 401 -> "Correo o contraseña incorrectos"
-        e.status == 403 -> "Esta cuenta no puede iniciar sesión. Contacta a tu administrador."
-        e.status in 500..599 -> "El servicio no está disponible. Inténtalo más tarde."
-        else -> e.message ?: "No se pudo iniciar sesión"
+        e.status == 0 -> tr("No se puede conectar con el servidor. Revisa tu conexión.", "Cannot connect to the server. Check your connection.")
+        e.isRateLimited -> tr("Demasiados intentos. Espera un momento e inténtalo de nuevo.", "Too many attempts. Wait a moment and try again.")
+        e.status == 401 -> tr("Correo o contraseña incorrectos", "Wrong email or password")
+        e.status == 403 -> tr("Esta cuenta no puede iniciar sesión. Contacta a tu administrador.", "This account cannot sign in. Contact your administrator.")
+        e.status in 500..599 -> tr("El servicio no está disponible. Inténtalo más tarde.", "The service is unavailable. Try again later.")
+        else -> e.message ?: tr("No se pudo iniciar sesión", "Could not sign in")
     }
 }

@@ -1,5 +1,6 @@
 package org.stuvvion.einvoicing_app.facade
 
+import org.stuvvion.einvoicing_app.core.i18n.tr
 import kotlin.js.JsExport
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -61,7 +62,7 @@ class SessionFacade internal constructor(internal val container: AppContainer) {
             } catch (e: AuthException) {
                 publicMessage(e)
             } catch (e: Exception) {
-                "Algo salió mal. Inténtalo de nuevo."
+                tr("Algo salió mal. Inténtalo de nuevo.", "Something went wrong. Try again.")
             }
             done(error)
         }
@@ -69,10 +70,10 @@ class SessionFacade internal constructor(internal val container: AppContainer) {
 }
 
 private fun publicMessage(e: AuthException): String = when {
-    e.status == 0 -> "No se puede conectar con el servidor. Revisa tu conexión."
-    e.isRateLimited -> "Demasiados intentos. Espera un momento e inténtalo de nuevo."
-    e.status in 500..599 -> "El servicio no está disponible. Inténtalo más tarde."
-    else -> e.message ?: "No se pudo completar la solicitud"
+    e.status == 0 -> tr("No se puede conectar con el servidor. Revisa tu conexión.", "Cannot connect to the server. Check your connection.")
+    e.isRateLimited -> tr("Demasiados intentos. Espera un momento e inténtalo de nuevo.", "Too many attempts. Wait a moment and try again.")
+    e.status in 500..599 -> tr("El servicio no está disponible. Inténtalo más tarde.", "The service is unavailable. Try again later.")
+    else -> e.message ?: tr("No se pudo completar la solicitud", "The request could not be completed")
 }
 
 private fun SessionState.toSnapshot(): SessionSnapshot = when (this) {

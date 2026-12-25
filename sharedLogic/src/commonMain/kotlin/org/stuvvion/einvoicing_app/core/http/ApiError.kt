@@ -1,5 +1,6 @@
 package org.stuvvion.einvoicing_app.core.http
 
+import org.stuvvion.einvoicing_app.core.i18n.tr
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
@@ -23,7 +24,7 @@ sealed class ApiError {
     abstract val message: String
 
     data class Network(override val message: String) : ApiError()
-    data object Timeout : ApiError() { override val message: String = "Tiempo de espera agotado" }
+    data object Timeout : ApiError() { override val message: String = tr("Tiempo de espera agotado", "Timed out") }
     data class Unauthorized(override val message: String) : ApiError()
     data class Forbidden(override val message: String) : ApiError()
     data class NotFound(override val message: String) : ApiError()
@@ -68,19 +69,19 @@ suspend fun HttpResponse.toApiError(): ApiError {
 
 fun Throwable.toApiError(): ApiError = when (this) {
     is HttpRequestTimeoutException -> ApiError.Timeout
-    else -> ApiError.Network(message ?: "Error de red")
+    else -> ApiError.Network(message ?: tr("Error de red", "Network error"))
 }
 
 /** Mensaje para la persona usuaria. Conflict y Validation conservan el detalle del backend (409 de versión, reglas de negocio). */
 fun ApiError.userMessage(): String = when (this) {
-    is ApiError.Network -> "Sin conexión con el servidor"
-    ApiError.Timeout -> "El servidor tardó demasiado en responder"
-    is ApiError.Unauthorized -> "Sesión no válida. Inicia sesión nuevamente"
-    is ApiError.Forbidden -> "No tienes permisos para esta operación"
-    is ApiError.NotFound -> "Recurso no encontrado"
-    is ApiError.Conflict -> if (message.startsWith("HTTP ")) "El registro cambió. Recarga e inténtalo de nuevo" else message
-    is ApiError.RateLimited -> "Demasiadas solicitudes" + (retryAfterSeconds?.let { ". Reintenta en $it s" } ?: "")
+    is ApiError.Network -> tr("Sin conexión con el servidor", "No connection to the server")
+    ApiError.Timeout -> tr("El servidor tardó demasiado en responder", "The server took too long to respond")
+    is ApiError.Unauthorized -> tr("Sesión no válida. Inicia sesión nuevamente", "Invalid session. Sign in again")
+    is ApiError.Forbidden -> tr("No tienes permisos para esta operación", "You do not have permission for this operation")
+    is ApiError.NotFound -> tr("Recurso no encontrado", "Resource not found")
+    is ApiError.Conflict -> if (message.startsWith("HTTP ")) tr("El registro cambió. Recarga e inténtalo de nuevo", "The record changed. Reload and try again") else message
+    is ApiError.RateLimited -> tr("Demasiadas solicitudes", "Too many requests") + (retryAfterSeconds?.let { ". Reintenta en $it s" } ?: "")
     is ApiError.Validation -> message
-    is ApiError.Server -> "Error del servidor ($status)"
+    is ApiError.Server -> tr("Error del servidor ($status)", "Server error ($status)")
     is ApiError.Unknown -> message
 }

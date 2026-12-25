@@ -1,5 +1,6 @@
 package org.stuvvion.einvoicing_app.features.invoicing
 
+import org.stuvvion.einvoicing_app.core.i18n.tr
 import io.ktor.client.HttpClient
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
@@ -38,7 +39,7 @@ class InvoicingApi(private val http: HttpClient) {
      * viaja una sola vez por TLS; el cliente no la guarda ni la registra.
      */
     suspend fun uploadCertificate(issuerId: String, p12: ByteArray, password: String): ApiResult<CertificateStatus> {
-        if (p12.isEmpty() || password.isEmpty()) return ApiResult.Failure(org.stuvvion.einvoicing_app.core.http.ApiError.Validation("Seleccione el archivo .p12 e ingrese su contraseña"))
+        if (p12.isEmpty() || password.isEmpty()) return ApiResult.Failure(org.stuvvion.einvoicing_app.core.http.ApiError.Validation(tr("Seleccione el archivo .p12 e ingrese su contraseña", "Select the .p12 file and enter its password")))
         return http.callApi {
             put("$BASE/issuers/${issuerId.seg()}/certificate") {
                 setBody(MultiPartFormDataContent(formData {

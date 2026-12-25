@@ -1,5 +1,6 @@
 package org.stuvvion.einvoicing_app.navigation
 
+import org.stuvvion.einvoicing_app.core.i18n.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -75,12 +76,12 @@ fun AdaptiveShell(
         LaunchedEffect(compact, current) { if (!compact && current == null) onSelect(items.first().key) }
         if (compact) Column(Modifier.fillMaxSize()) {
             val secondary = current != null && current !in primary
-            if (onBack != null) BackRow("Volver", onBack) else if (secondary) BackRow("Más") { onSelect(null) }
+            if (onBack != null) BackRow(tr("Volver", "Back"), onBack) else if (secondary) BackRow(tr("Más", "More")) { onSelect(null) }
             Column(Modifier.weight(1f).padding(horizontal = 16.dp)) {
                 if (current == null) MoreScreen(items.filter { it.key !in primary }, username, onSelect) else screen()
             }
             GlassTabBar(
-                items.filter { it.key in primary }.map { TabItem(it.key, it.title, it.icon) } + TabItem(MORE, "Más", AppIcons.More),
+                items.filter { it.key in primary }.map { TabItem(it.key, it.title, it.icon) } + TabItem(MORE, tr("Más", "More"), AppIcons.More),
                 selected = if (current != null && current in primary) current else MORE,
                 onSelect = { onSelect(if (it == MORE) null else it) },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp),
@@ -90,7 +91,7 @@ fun AdaptiveShell(
             VerticalDivider(color = MaterialTheme.colorScheme.outline)
             Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
                 Column(Modifier.widthIn(max = CONTENT_MAX).fillMaxSize().padding(horizontal = 24.dp, vertical = 16.dp)) {
-                    if (onBack != null) BackRow("Volver", onBack)
+                    if (onBack != null) BackRow(tr("Volver", "Back"), onBack)
                     if (current != null) screen()
                 }
             }
@@ -107,7 +108,7 @@ private fun Sidebar(items: List<NavItem>, current: String?, onSelect: (String) -
         }
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = if (expanded) Arrangement.SpaceBetween else Arrangement.Center) {
             if (expanded) Text(username, Modifier.weight(1f).padding(start = 8.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            IconButton(onClick = onSignOut) { Icon(AppIcons.SignOut, "Cerrar sesión", Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+            IconButton(onClick = onSignOut) { Icon(AppIcons.SignOut, tr("Cerrar sesión", "Sign out"), Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
     }
 }
@@ -140,7 +141,7 @@ private fun BackRow(label: String, onClick: () -> Unit) {
 @Composable
 private fun MoreScreen(items: List<NavItem>, username: String, onPick: (String) -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Más", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+        Text(tr("Más", "More"), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
         Text(username, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         GlassCard(Modifier.fillMaxWidth()) {
             items.forEach { i -> GlassRow(i.title, trailing = { Icon(i.icon, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary) }, onClick = { onPick(i.key) }) }

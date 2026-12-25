@@ -1,5 +1,6 @@
 package org.stuvvion.einvoicing_app.features.invoicing
 
+import org.stuvvion.einvoicing_app.core.i18n.tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,7 +32,7 @@ import org.stuvvion.einvoicing_app.ui.StateBox
 import org.stuvvion.einvoicing_app.ui.money
 import org.stuvvion.einvoicing_app.ui.rememberLoader
 
-enum class NoteKind(val title: String) { CREDIT("Nota de crédito"), DEBIT("Nota de débito") }
+enum class NoteKind(val title: String) { CREDIT(tr("Nota de crédito", "Credit note")), DEBIT(tr("Nota de débito", "Debit note")) }
 
 /** La clave de acceso del SRI (49 dígitos) lleva la fecha (ddMMaaaa) y el número del comprobante. */
 private fun supportOf(accessKey: String): SupportDocument? {
@@ -54,10 +55,10 @@ private fun emissionPointPicker(container: AppContainer): String? {
     LaunchedEffect(issuers.data) { if (issuer == null) issuers.data?.singleOrNull()?.let { issuer = it } }
     LaunchedEffect(points.data) { if (point == null) active.singleOrNull()?.let { point = it } }
 
-    SectionTitle("Emisor")
-    StateBox(issuers.loading, issuers.error, empty = issuers.data?.isEmpty() == true, emptyText = "Registre un emisor en Configuración", onRetry = { issuers.reload() }) {
-        Picker("Emisor", issuers.data.orEmpty(), issuer, { "${it.taxId} · ${it.legalName}" }, { issuer = it; point = null })
-        Picker("Punto de emisión", active, point, { it.label }, { point = it })
+    SectionTitle(tr("Emisor", "Issuer"))
+    StateBox(issuers.loading, issuers.error, empty = issuers.data?.isEmpty() == true, emptyText = tr("Registre un emisor en Configuración", "Register an issuer in Settings"), onRetry = { issuers.reload() }) {
+        Picker(tr("Emisor", "Issuer"), issuers.data.orEmpty(), issuer, { "${it.taxId} · ${it.legalName}" }, { issuer = it; point = null })
+        Picker(tr("Punto de emisión", "Issuing point"), active, point, { it.label }, { point = it })
     }
     return point?.id
 }
@@ -82,7 +83,7 @@ private fun <T : Any> SendButton(label: String, request: T?, send: suspend (T, S
             }
             busy = false
         }
-    }) { Text(if (busy) "Emitiendo…" else label) }
+    }) { Text(if (busy) tr("Emitiendo…", "Issuing…") else label) }
 }
 
 @Composable
@@ -99,14 +100,14 @@ private fun positive(v: String) = Decimal.parse(v)?.let { it > Decimal.ZERO } ==
 fun NoteScreen(container: AppContainer, kind: NoteKind, accessKey: String, onEmitted: (String) -> Unit) {
     val api = container.invoicing
     val original = rememberLoader(accessKey) { api.documentByAccessKey(accessKey) }
-    Screen(kind.title, original.data?.let { "Factura ${it.number} · ${it.buyerName} · ${money(it.total)}" }) {
+    Screen(kind.title, original.data?.let { tr("Factura ${it.number} · ${it.buyerName} · ${money(it.total)}", "Invoice ${it.number} · ${it.buyerName} · ${money(it.total)}") }) {
         StateBox(original.loading, original.error, onRetry = { original.reload() }) {
             val invoice = original.data ?: return@StateBox
             val support = supportOf(accessKey)
-            if (support == null) { Text("La clave de acceso de la factura no es válida.", color = MaterialTheme.colorScheme.error); return@StateBox }
+            if (support == null) { Text(tr("La clave de acceso de la factura no es válida.", "The invoice access key is not valid."), color = MaterialTheme.colorScheme.error); return@StateBox }
             // El SRI no admite notas de crédito sobre facturas a consumidor final.
             if (kind == NoteKind.CREDIT && invoice.buyerIdType == BuyerIdTypes.CONSUMER_FINAL) {
-                Text("Una factura a consumidor final no se corrige con nota de crédito. Revise la anulación.", color = MaterialTheme.colorScheme.error)
+                Text(tr("Una factura a consumidor final no se corrige con nota de crédito. Revise la anulación.", "An invoice to a final consumer cannot be corrected with a credit note. Check voiding."), color = MaterialTheme.colorScheme.error)
                 return@StateBox
             }
             val buyer = Buyer(invoice.buyerIdType, invoice.buyerId, invoice.buyerName)
@@ -115,16 +116,16 @@ fun NoteScreen(container: AppContainer, kind: NoteKind, accessKey: String, onEmi
 
             if (kind == NoteKind.CREDIT) {
                 val lines = remember { mutableStateListOf(LineDraft()) }
-                SectionTitle("Qué se devuelve o descuenta")
-                Field("Motivo", reason, { reason = it.take(300) })
+                SectionTitle(tr("Qué se devuelve o descuenta", "What is returned or discounted"))
+                Field(tr("Motivo", "Reason"), reason, { reason = it.take(300) })
                 val totals = InvoiceMath.totals(lines.map { it.toLine() })
                 lines.forEachIndexed { i, l -> LineEditor(i + 1, l, totals?.lineNets?.getOrNull(i)?.toString(), onRemove = if (lines.size > 1) ({ lines.removeAt(i) }) else null) }
-                OutlinedButton(onClick = { lines.add(LineDraft()) }) { Text("Agregar línea") }
+                OutlinedButton(onClick = { lines.add(LineDraft()) }) { Text(tr("Agregar línea", "Add line")) }
                 totals?.let { Text("Total ${money(it.total.toString())}") }
                 val valid = point != null && reason.isNotBlank() && totals != null &&
                     lines.all { it.code.isNotBlank() && it.description.isNotBlank() && positive(it.quantity) && Decimal.parse(it.price) != null }
                 SendButton(
-                    "Emitir nota de crédito",
+                    tr("Emitir nota de crédito", "Issue credit note"),
                     if (valid) EmitVoucherRequest(point!!, CreditNoteData(ecuadorToday(), buyer, support, reason.trim(), lines.map { it.toLine() })) else null,
                     api::emitCreditNote, onEmitted,
                 )
@@ -132,16 +133,16 @@ fun NoteScreen(container: AppContainer, kind: NoteKind, accessKey: String, onEmi
                 var amount by remember { mutableStateOf("") }
                 var vat by remember { mutableStateOf(VatRate.FIFTEEN) }
                 var method by remember { mutableStateOf("01") }
-                SectionTitle("Qué se cobra de más")
-                Field("Motivo", reason, { reason = it.take(300) })
-                Field("Valor sin IVA", amount, { amount = it.trim() })
+                SectionTitle(tr("Qué se cobra de más", "What is charged additionally"))
+                Field(tr("Motivo", "Reason"), reason, { reason = it.take(300) })
+                Field(tr("Valor sin IVA", "Amount before VAT"), amount, { amount = it.trim() })
                 Picker("IVA", VatRate.entries, vat, { it.label }, { vat = it ?: VatRate.FIFTEEN })
                 // Mismo cálculo que una línea de factura: el pago debe sumar exactamente el total.
                 val totals = if (positive(amount)) InvoiceMath.totals(listOf(InvoiceLine("ND", "ND", "1", amount, "0", vat.name))) else null
                 totals?.let { Text("Total ${money(it.total.toString())}") }
-                Picker("Forma de pago", PaymentMethods.LABELS.keys.toList(), method, { "$it · ${PaymentMethods.LABELS.getValue(it)}" }, { method = it ?: "01" })
+                Picker(tr("Forma de pago", "Payment method"), PaymentMethods.LABELS.keys.toList(), method, { "$it · ${PaymentMethods.LABELS.getValue(it)}" }, { method = it ?: "01" })
                 SendButton(
-                    "Emitir nota de débito",
+                    tr("Emitir nota de débito", "Issue debit note"),
                     if (point != null && reason.isNotBlank() && totals != null) EmitVoucherRequest(
                         point, DebitNoteData(ecuadorToday(), buyer, support, listOf(DebitReason(reason.trim(), amount)), vat.name, listOf(InvoicePayment(method, totals.total.toString()))),
                     ) else null,
@@ -152,7 +153,7 @@ fun NoteScreen(container: AppContainer, kind: NoteKind, accessKey: String, onEmi
     }
 }
 
-private val TAXES = mapOf("1" to "Impuesto a la renta", "2" to "IVA", "6" to "Salida de divisas")
+private val TAXES = mapOf("1" to tr("Impuesto a la renta", "Income tax"), "2" to "IVA", "6" to tr("Salida de divisas", "Currency outflow tax"))
 /** Códigos de porcentaje de IVA del SRI. */
 private val VAT_CODES = mapOf("4" to "15", "5" to "5", "0" to "0")
 
@@ -181,52 +182,52 @@ fun WithholdingScreen(container: AppContainer, onEmitted: (String) -> Unit) {
     var method by remember { mutableStateOf("01") }
     val retentions = remember { mutableStateListOf(RetentionDraft()) }
 
-    Screen("Nueva retención", "Sobre la factura de un proveedor") {
+    Screen(tr("Nueva retención", "New withholding"), tr("Sobre la factura de un proveedor", "On a supplier's invoice")) {
         val point = emissionPointPicker(container)
 
-        SectionTitle("Proveedor")
+        SectionTitle(tr("Proveedor", "Supplier"))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Picker("Tipo", listOf("04", "05", "06", "08"), idType, { BuyerIdTypes.LABELS.getValue(it) }, { idType = it ?: "04" }, modifier = Modifier.weight(1f))
-            OutlinedButton(onClick = { pickContact = true }) { Text("Desde contactos") }
+            Picker(tr("Tipo", "Type"), listOf("04", "05", "06", "08"), idType, { BuyerIdTypes.LABELS.getValue(it) }, { idType = it ?: "04" }, modifier = Modifier.weight(1f))
+            OutlinedButton(onClick = { pickContact = true }) { Text(tr("Desde contactos", "From contacts")) }
         }
         CardColumns {
-            Field("Identificación", subjectId, { subjectId = it.trim() })
-            Field("Razón social / nombres", subjectName, { subjectName = it })
+            Field(tr("Identificación", "ID number"), subjectId, { subjectId = it.trim() })
+            Field(tr("Razón social / nombres", "Legal name / full name"), subjectName, { subjectName = it })
         }
 
-        SectionTitle("Factura del proveedor")
+        SectionTitle(tr("Factura del proveedor", "Supplier invoice"))
         // El backend pide la base, el IVA y el total: se calculan con las mismas reglas que una factura.
         val rate = VatRate.entries.first { it.percent.toString() == VAT_CODES.getValue(vatCode) && it.name in setOf("ZERO", "FIVE", "FIFTEEN") }
         val totals = if (positive(subtotal)) InvoiceMath.totals(listOf(InvoiceLine("F", "F", "1", subtotal, "0", rate.name))) else null
         val digits = number.filter { it.isDigit() }
         CardColumns {
-            Field("Número (001-001-000000001)", number, { number = it.trim() })
-            Field("Fecha (AAAA-MM-DD)", date, { date = it.trim() })
-            Field("Código de sustento", supportCode, { supportCode = it.filter(Char::isDigit).take(2) })
-            Field("Subtotal sin IVA", subtotal, { subtotal = it.trim() })
+            Field(tr("Número (001-001-000000001)", "Number (001-001-000000001)"), number, { number = it.trim() })
+            Field(tr("Fecha (AAAA-MM-DD)", "Date (YYYY-MM-DD)"), date, { date = it.trim() })
+            Field(tr("Código de sustento", "Tax support code"), supportCode, { supportCode = it.filter(Char::isDigit).take(2) })
+            Field(tr("Subtotal sin IVA", "Subtotal before VAT"), subtotal, { subtotal = it.trim() })
         }
-        Picker("IVA de la factura", VAT_CODES.keys.toList(), vatCode, { "${VAT_CODES.getValue(it)} %" }, { vatCode = it ?: "4" })
-        totals?.let { Text("Total de la factura ${money(it.total.toString())}") }
-        Picker("Forma de pago", PaymentMethods.LABELS.keys.toList(), method, { "$it · ${PaymentMethods.LABELS.getValue(it)}" }, { method = it ?: "01" })
+        Picker(tr("IVA de la factura", "Invoice VAT"), VAT_CODES.keys.toList(), vatCode, { "${VAT_CODES.getValue(it)} %" }, { vatCode = it ?: "4" })
+        totals?.let { Text(tr("Total de la factura ${money(it.total.toString())}", "Invoice total ${money(it.total.toString())}")) }
+        Picker(tr("Forma de pago", "Payment method"), PaymentMethods.LABELS.keys.toList(), method, { "$it · ${PaymentMethods.LABELS.getValue(it)}" }, { method = it ?: "01" })
 
-        SectionTitle("Retenciones")
+        SectionTitle(tr("Retenciones", "Withholdings"))
         retentions.forEachIndexed { i, r ->
-            Picker("Impuesto", TAXES.keys.toList(), r.taxCode, { TAXES.getValue(it) }, { r.taxCode = it ?: "1" })
+            Picker(tr("Impuesto", "Tax"), TAXES.keys.toList(), r.taxCode, { TAXES.getValue(it) }, { r.taxCode = it ?: "1" })
             CardColumns {
-                Field("Código de retención del SRI", r.code, { r.code = it.trim() })
+                Field(tr("Código de retención del SRI", "SRI withholding code"), r.code, { r.code = it.trim() })
                 Field("Base", r.base, { r.base = it.trim() })
-                Field("Porcentaje", r.percent, { r.percent = it.trim() })
+                Field(tr("Porcentaje", "Percentage"), r.percent, { r.percent = it.trim() })
             }
-            if (retentions.size > 1) OutlinedButton(onClick = { retentions.removeAt(i) }) { Text("Quitar retención") }
+            if (retentions.size > 1) OutlinedButton(onClick = { retentions.removeAt(i) }) { Text(tr("Quitar retención", "Remove withholding")) }
         }
-        OutlinedButton(onClick = { retentions.add(RetentionDraft()) }) { Text("Agregar retención") }
-        Text("Revise los códigos y porcentajes con su contador: la app no tiene el catálogo del SRI.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        OutlinedButton(onClick = { retentions.add(RetentionDraft()) }) { Text(tr("Agregar retención", "Add withholding")) }
+        Text(tr("Revise los códigos y porcentajes con su contador: la app no tiene el catálogo del SRI.", "Check codes and percentages with your accountant: the app does not have the SRI catalog."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
         val valid = point != null && subjectId.isNotBlank() && subjectName.isNotBlank() && digits.length == 15 && date.length == 10 &&
             supportCode.length == 2 && totals != null && retentions.all { it.valid }
         val today = ecuadorToday()
         SendButton(
-            "Emitir retención",
+            tr("Emitir retención", "Issue withholding"),
             if (valid) {
                 val tax = totals!!.taxes.single()
                 val support = WithholdingSupport(

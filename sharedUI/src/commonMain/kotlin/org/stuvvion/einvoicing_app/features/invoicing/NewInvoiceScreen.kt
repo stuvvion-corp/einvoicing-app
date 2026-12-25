@@ -1,5 +1,6 @@
 package org.stuvvion.einvoicing_app.features.invoicing
 
+import org.stuvvion.einvoicing_app.core.i18n.tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -98,49 +99,49 @@ fun NewInvoiceScreen(container: AppContainer, onEmitted: (String) -> Unit) {
     val canEmit = !busy && point != null && totals != null && linesValid && buyerId.isNotBlank() && buyerName.isNotBlank() &&
         PaymentMethods.isValid(method) && (buyerEmail.isBlank() || '@' in buyerEmail)
 
-    Screen("Nueva factura", issuer?.let { "${it.legalName} · ${if (it.environment == 2) "Producción" else "Pruebas"}" }) {
-        StateBox(issuers.loading, issuers.error, empty = issuers.data?.isEmpty() == true, emptyText = "Registre un emisor en Configuración", onRetry = { issuers.reload() }) {
-            SectionTitle("Emisor")
-            Picker("Emisor", issuers.data.orEmpty(), issuer, { "${it.taxId} · ${it.legalName}" }, { issuer = it; point = null })
-            Picker("Punto de emisión", activePoints, point, { it.label }, { point = it })
-            issuer?.let { if (!it.hasCertificate) Text("El emisor no tiene certificado de firma cargado.", color = MaterialTheme.colorScheme.error) }
+    Screen(tr("Nueva factura", "New invoice"), issuer?.let { "${it.legalName} · ${if (it.environment == 2) "Producción" else "Pruebas"}" }) {
+        StateBox(issuers.loading, issuers.error, empty = issuers.data?.isEmpty() == true, emptyText = tr("Registre un emisor en Configuración", "Register an issuer in Settings"), onRetry = { issuers.reload() }) {
+            SectionTitle(tr("Emisor", "Issuer"))
+            Picker(tr("Emisor", "Issuer"), issuers.data.orEmpty(), issuer, { "${it.taxId} · ${it.legalName}" }, { issuer = it; point = null })
+            Picker(tr("Punto de emisión", "Issuing point"), activePoints, point, { it.label }, { point = it })
+            issuer?.let { if (!it.hasCertificate) Text(tr("El emisor no tiene certificado de firma cargado.", "The issuer has no signing certificate uploaded."), color = MaterialTheme.colorScheme.error) }
 
-            SectionTitle("Cliente")
+            SectionTitle(tr("Cliente", "Customer"))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Picker("Tipo", BuyerIdTypes.LABELS.keys.toList(), idType, { BuyerIdTypes.LABELS.getValue(it) }, { t ->
+                Picker(tr("Tipo", "Type"), BuyerIdTypes.LABELS.keys.toList(), idType, { BuyerIdTypes.LABELS.getValue(it) }, { t ->
                     idType = t ?: "05"
                     if (idType == BuyerIdTypes.CONSUMER_FINAL) { buyerId = BuyerIdTypes.CONSUMER_FINAL_ID; buyerName = "CONSUMIDOR FINAL" }
                 }, modifier = Modifier.weight(1f))
-                OutlinedButton(onClick = { pickContact = true }) { Text("Desde contactos") }
+                OutlinedButton(onClick = { pickContact = true }) { Text(tr("Desde contactos", "From contacts")) }
             }
             CardColumns {
-                OutlinedTextField(buyerId, { if (!consumerFinal) buyerId = it.trim() }, label = { Text("Identificación") }, singleLine = true, readOnly = consumerFinal, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(buyerName, { buyerName = it }, label = { Text("Razón social / nombres") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(buyerEmail, { buyerEmail = it.trim() }, label = { Text("Correo (opcional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(buyerAddress, { buyerAddress = it }, label = { Text("Dirección (opcional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(buyerId, { if (!consumerFinal) buyerId = it.trim() }, label = { Text(tr("Identificación", "ID number")) }, singleLine = true, readOnly = consumerFinal, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(buyerName, { buyerName = it }, label = { Text(tr("Razón social / nombres", "Legal name / full name")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(buyerEmail, { buyerEmail = it.trim() }, label = { Text(tr("Correo (opcional)", "Email (optional)")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(buyerAddress, { buyerAddress = it }, label = { Text(tr("Dirección (opcional)", "Address (optional)")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             }
 
-            SectionTitle("Detalle")
+            SectionTitle(tr("Detalle", "Details"))
             lines.forEachIndexed { i, l -> LineEditor(i + 1, l, totals?.lineNets?.getOrNull(i)?.toString(), onRemove = if (lines.size > 1) ({ lines.removeAt(i) }) else null) }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { lines.add(LineDraft()) }) { Text("Agregar línea") }
-                OutlinedButton(onClick = { pickItem = true }) { Text("Desde catálogo") }
+                OutlinedButton(onClick = { lines.add(LineDraft()) }) { Text(tr("Agregar línea", "Add line")) }
+                OutlinedButton(onClick = { pickItem = true }) { Text(tr("Desde catálogo", "From catalog")) }
             }
 
-            SectionTitle("Totales y pago")
+            SectionTitle(tr("Totales y pago", "Totals and payment"))
             GlassCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    if (totals == null) Text("Revise cantidades, precios y descuentos.", color = MaterialTheme.colorScheme.error)
+                    if (totals == null) Text(tr("Revise cantidades, precios y descuentos.", "Check quantities, prices and discounts."), color = MaterialTheme.colorScheme.error)
                     else {
                         InfoRow("Subtotal", money(totals.subtotal.toString()))
-                        InfoRow("Descuento", money(totals.discount.toString()))
-                        totals.taxes.forEach { InfoRow("${it.label} (base ${money(it.base.toString())})", money(it.amount.toString())) }
+                        InfoRow(tr("Descuento", "Discount"), money(totals.discount.toString()))
+                        totals.taxes.forEach { InfoRow(tr("${it.label} (base ${money(it.base.toString())})", "${it.label} (base ${money(it.base.toString())})"), money(it.amount.toString())) }
                         Text("Total ${money(totals.total.toString())}", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
                     }
                 }
             }
-            Picker("Forma de pago", PaymentMethods.LABELS.keys.toList(), method, { "$it · ${PaymentMethods.LABELS.getValue(it)}" }, { method = it ?: "01" })
-            Text("Catálogo de formas de pago pendiente de validación con la ficha técnica vigente del SRI.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Picker(tr("Forma de pago", "Payment method"), PaymentMethods.LABELS.keys.toList(), method, { "$it · ${PaymentMethods.LABELS.getValue(it)}" }, { method = it ?: "01" })
+            Text(tr("Catálogo de formas de pago pendiente de validación con la ficha técnica vigente del SRI.", "Payment method catalog pending validation against the current SRI technical specification."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             Button(enabled = canEmit, modifier = Modifier.fillMaxWidth(), onClick = {
@@ -163,7 +164,7 @@ fun NewInvoiceScreen(container: AppContainer, onEmitted: (String) -> Unit) {
                     }
                     busy = false
                 }
-            }) { Text(if (busy) "Emitiendo…" else "Emitir factura") }
+            }) { Text(if (busy) tr("Emitiendo…", "Issuing…") else tr("Emitir factura", "Issue invoice")) }
         }
     }
 
@@ -184,18 +185,18 @@ internal fun LineEditor(n: Int, l: LineDraft, net: String?, onRemove: (() -> Uni
     GlassCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Línea $n · ${money(net)}", fontWeight = FontWeight.SemiBold)
-                if (onRemove != null) TextButton(onClick = onRemove) { Text("Quitar") }
+                Text(tr("Línea $n · ${money(net)}", "Line $n · ${money(net)}"), fontWeight = FontWeight.SemiBold)
+                if (onRemove != null) TextButton(onClick = onRemove) { Text(tr("Quitar", "Remove")) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(l.code, { l.code = it.take(25) }, label = { Text("Código") }, singleLine = true, modifier = Modifier.weight(1f))
+                OutlinedTextField(l.code, { l.code = it.take(25) }, label = { Text(tr("Código", "Code")) }, singleLine = true, modifier = Modifier.weight(1f))
                 Picker("IVA", VatRate.entries, l.vat, { it.label }, { l.vat = it ?: VatRate.FIFTEEN }, modifier = Modifier.weight(1f))
             }
-            OutlinedTextField(l.description, { l.description = it.take(300) }, label = { Text("Descripción") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(l.description, { l.description = it.take(300) }, label = { Text(tr("Descripción", "Description")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(l.quantity, { l.quantity = it.trim() }, label = { Text("Cant.") }, singleLine = true, modifier = Modifier.weight(1f))
-                OutlinedTextField(l.price, { l.price = it.trim() }, label = { Text("Precio") }, singleLine = true, modifier = Modifier.weight(1f))
-                OutlinedTextField(l.discount, { l.discount = it.trim() }, label = { Text("Desc.") }, singleLine = true, modifier = Modifier.weight(1f))
+                OutlinedTextField(l.quantity, { l.quantity = it.trim() }, label = { Text(tr("Cant.", "Qty.")) }, singleLine = true, modifier = Modifier.weight(1f))
+                OutlinedTextField(l.price, { l.price = it.trim() }, label = { Text(tr("Precio", "Price")) }, singleLine = true, modifier = Modifier.weight(1f))
+                OutlinedTextField(l.discount, { l.discount = it.trim() }, label = { Text(tr("Desc.", "Disc.")) }, singleLine = true, modifier = Modifier.weight(1f))
             }
         }
     }
@@ -206,7 +207,7 @@ internal fun ContactPicker(container: AppContainer, onDismiss: () -> Unit, onPic
     var q by remember { mutableStateOf("") }
     var query by remember { mutableStateOf<String?>(null) }
     val page = rememberLoader(query) { container.invoicing.contacts(query, limit = 20) }
-    PickerDialog("Contactos", q, { q = it }, { query = q.trim().ifBlank { null } }, onDismiss) {
+    PickerDialog(tr("Contactos", "Contacts"), q, { q = it }, { query = q.trim().ifBlank { null } }, onDismiss) {
         StateBox(page.loading, page.error, empty = page.data?.items?.isEmpty() == true, onRetry = { page.reload() }) {
             page.data?.items.orEmpty().filter { it.active }.forEach { c -> GlassRow(c.legalName, c.identification, onClick = { onPick(c) }) }
         }
@@ -218,10 +219,10 @@ private fun CatalogPicker(container: AppContainer, onDismiss: () -> Unit, onPick
     var q by remember { mutableStateOf("") }
     var query by remember { mutableStateOf<String?>(null) }
     val page = rememberLoader(query) { container.invoicing.catalog(query, limit = 20) }
-    PickerDialog("Catálogo", q, { q = it }, { query = q.trim().ifBlank { null } }, onDismiss) {
+    PickerDialog(tr("Catálogo", "Catalog"), q, { q = it }, { query = q.trim().ifBlank { null } }, onDismiss) {
         StateBox(page.loading, page.error, empty = page.data?.items?.isEmpty() == true, onRetry = { page.reload() }) {
             page.data?.items.orEmpty().filter { it.active }.forEach { i ->
-                GlassRow(i.name, "${i.code} · ${money(i.unitPrice)} · IVA ${VatRate.parse(i.vatRate)?.label ?: i.vatRate}", onClick = { onPick(i) })
+                GlassRow(i.name, tr("${i.code} · ${money(i.unitPrice)} · IVA ${VatRate.parse(i.vatRate)?.label ?: i.vatRate}", "${i.code} · ${money(i.unitPrice)} · VAT ${VatRate.parse(i.vatRate)?.label ?: i.vatRate}"), onClick = { onPick(i) })
             }
         }
     }
@@ -235,13 +236,13 @@ private fun PickerDialog(title: String, q: String, onQ: (String) -> Unit, onSear
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(q, onQ, label = { Text("Buscar") }, singleLine = true, modifier = Modifier.weight(1f))
-                    Button(onClick = onSearch) { Text("Buscar") }
+                    OutlinedTextField(q, onQ, label = { Text(tr("Buscar", "Search")) }, singleLine = true, modifier = Modifier.weight(1f))
+                    Button(onClick = onSearch) { Text(tr("Buscar", "Search")) }
                 }
                 Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) { content() }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Cerrar") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(tr("Cerrar", "Close")) } },
     )
 }
 
