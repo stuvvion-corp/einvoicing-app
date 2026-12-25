@@ -1,4 +1,4 @@
-import { Eye, KeyRound, Plus } from 'lucide-react';
+import { Eye, KeyRound, Plus, Palette } from 'lucide-react';
 import { useState } from 'react';
 import { Field, FormDialog } from '@/components/shared/form-dialog';
 import { NativeSelect } from '@/components/shared/native-select';
@@ -72,6 +72,7 @@ function IssuerCard({ issuer, owner, onChanged }: { issuer: Issuer; owner: boole
     const [code, setCode] = useState('');
     const [address, setAddress] = useState('');
     const [revealing, setRevealing] = useState(false);
+    const [branding, setBranding] = useState(false);
     const c = cert.data;
 
     return (
@@ -82,6 +83,7 @@ function IssuerCard({ issuer, owner, onChanged }: { issuer: Issuer; owner: boole
                     <Button size="sm" variant="outline" onClick={() => { setFile(null); setPassword(''); setDialog('cert'); }}><KeyRound />{issuer.hasCertificate ? 'Reemplazar firma' : 'Cargar firma'}</Button>
                     {issuer.hasCertificate && <Button size="sm" variant="outline" onClick={() => setRevealing(true)}><Eye />Ver contraseña</Button>}
                     <Button size="sm" variant="outline" onClick={() => { setCode(''); setAddress(''); setDialog('est'); }}><Plus />Establecimiento</Button>
+                    <Button size="sm" variant="outline" onClick={() => setBranding(true)}><Palette />Logo y datos</Button>
                 </div>}
             </CardHeader>
             <CardContent className="grid gap-3 text-sm">
@@ -113,6 +115,7 @@ function IssuerCard({ issuer, owner, onChanged }: { issuer: Issuer; owner: boole
                 <Field label="Archivo"><Input type="file" accept=".p12,.pfx,application/x-pkcs12" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></Field>
                 <Field label="Contraseña"><Input type="password" autoComplete="off" value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
             </FormDialog>
+            {branding && <BrandingDialog base={base} onClose={() => setBranding(false)} />}
             <PasswordReveal base={base} open={revealing} onClose={() => setRevealing(false)} />
             <FormDialog open={dialog === 'est'} onOpenChange={(o) => { if (!o) setDialog(null); }} title="Nuevo establecimiento" submitLabel="Crear" canSubmit={CODE3.test(code) && !!address.trim()}
                 onSubmit={async () => { await api.post(`${base}/establishments`, { code, address: address.trim() }); await establishments.reload(); }}>
@@ -125,5 +128,44 @@ function IssuerCard({ issuer, owner, onChanged }: { issuer: Issuer; owner: boole
                 <Field label="Código (001)"><Input value={code} inputMode="numeric" maxLength={3} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} /></Field>
             </FormDialog>
         </Card>
+    );
+}
+
+type Branding = { email: string | null; phone: string | null; website: string | null; logo: string | null; logoType: string | null };
+const MAX_LOGO = 150 * 1024;
+
+/** Logo y contacto del emisor: salen en el PDF y en el correo al comprador, no en el XML del SRI. */
+function BrandingDialog({ base, onClose }: { base: string; onClose: () => void }) {
+    const current = useApi<Branding>(`${base}/branding`);
+    const [edit, setEdit] = useState<{ email?: string; phone?: string; website?: string; logo?: string }>({});
+    const [fileError, setFileError] = useState<string | null>(null);
+    const c = current.data;
+    const email = edit.email ?? c?.email ?? '';
+    const phone = edit.phone ?? c?.phone ?? '';
+    const website = edit.website ?? c?.website ?? '';
+    const preview = edit.logo !== undefined ? edit.logo && `data:image/*;base64,${edit.logo}` : c?.logo && `data:${c.logoType};base64,${c.logo}`;
+
+    const pick = (file: File | null) => {
+        setFileError(null);
+        if (!file) return;
+        if (file.size > MAX_LOGO) { setFileError('El logo admite hasta 150 KB.'); return; }
+        const reader = new FileReader();
+        reader.onload = () => setEdit((e) => ({ ...e, logo: String(reader.result).split(',')[1] }));
+        reader.readAsDataURL(file);
+    };
+
+    return (
+        <FormDialog open onOpenChange={(o) => { if (!o) onClose(); }} title="Logo y datos del emisor" description="Aparecen en el PDF y en el correo que recibe tu cliente."
+            submitLabel="Guardar" canSubmit={!!c}
+            onSubmit={async () => { await api.put(`${base}/branding`, { email: email.trim() || null, phone, website, logo: edit.logo }); }}>
+            {current.error && <Alert variant="destructive">{current.error}</Alert>}
+            {preview ? <img src={preview} alt="Logo del emisor" className="max-h-20 w-fit" /> : <p className="text-sm text-muted-foreground">Sin logo</p>}
+            <Field label="Logo (PNG o JPG, hasta 150 KB)"><Input type="file" accept="image/png,image/jpeg" onChange={(e) => pick(e.target.files?.[0] ?? null)} /></Field>
+            {preview && <Button type="button" variant="ghost" className="w-fit" onClick={() => setEdit((e) => ({ ...e, logo: '' }))}>Quitar logo</Button>}
+            {fileError && <Alert variant="destructive">{fileError}</Alert>}
+            <Field label="Correo de respuesta"><Input type="email" value={email} onChange={(e) => setEdit((x) => ({ ...x, email: e.target.value }))} /></Field>
+            <Field label="Teléfono"><Input value={phone} maxLength={40} onChange={(e) => setEdit((x) => ({ ...x, phone: e.target.value }))} /></Field>
+            <Field label="Sitio web"><Input value={website} maxLength={200} onChange={(e) => setEdit((x) => ({ ...x, website: e.target.value }))} /></Field>
+        </FormDialog>
     );
 }

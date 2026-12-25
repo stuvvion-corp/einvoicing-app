@@ -10,7 +10,8 @@ import kotlinx.serialization.Serializable
  * (HALF_UP), IVA por línea redondeado y sumado por tarifa, total = subtotal + IVA + propina. El backend recalcula y es la
  * autoridad; la vista previa sirve para que la suma de pagos coincida con el total (regla que el backend valida).
  */
-data class TaxGroup(val rate: VatRate, val base: Decimal, val amount: Decimal)
+/** [rate] es nulo en los grupos de ICE e IRBPNR; [label] es el texto a mostrar. */
+data class TaxGroup(val rate: VatRate?, val base: Decimal, val amount: Decimal, val label: String = "IVA ${rate?.label}")
 
 data class Totals(val lineNets: List<Decimal>, val subtotal: Decimal, val discount: Decimal, val taxes: List<TaxGroup>, val tip: Decimal, val total: Decimal)
 
@@ -22,23 +23,39 @@ object InvoiceMath {
         val nets = mutableListOf<Decimal>()
         val taxes = mutableListOf<Pair<VatRate, Pair<Decimal, Decimal>>>()
         var discount = Decimal.ZERO
+        val extras = mutableListOf<Pair<String, Pair<Decimal, Decimal>>>()
         for (l in lines) {
             val q = Decimal.parse(l.quantity) ?: return null
             val p = Decimal.parse(l.unitPrice) ?: return null
             val d = Decimal.parse(l.discount.ifBlank { "0" }) ?: return null
             val rate = VatRate.parse(l.vat) ?: return null
             val net = (q * p - d).setScale(2)
-            val tax = (net * Decimal.of(rate.percent)).movePointLeft(HUNDRED_SCALE).setScale(2)
+            var vatBase = net
+            l.ice?.let { i ->
+                val iceRate = Decimal.parse(i.rate) ?: return null
+                val iceBase = if (i.specific) q else net
+                val amount = if (i.specific) (q * iceRate).setScale(2) else (net * iceRate).movePointLeft(HUNDRED_SCALE).setScale(2)
+                extras += "ICE ${i.code}" to (iceBase to amount)
+                vatBase = (net + amount).setScale(2)
+            }
+            l.bottles?.takeIf { it.isNotBlank() }?.let { b ->
+                val count = Decimal.parse(b) ?: return null
+                extras += "IRBPNR" to (count to (count * Decimal.parse("0.02")!!).setScale(2))
+            }
+            val tax = (vatBase * Decimal.of(rate.percent)).movePointLeft(HUNDRED_SCALE).setScale(2)
             nets += net; discount += d
-            taxes += rate to (net to tax)
+            taxes += rate to (vatBase to tax)
         }
         val subtotal = nets.fold(Decimal.ZERO) { a, n -> a + n }.setScale(2)
         val groups = taxes.groupBy { it.first }.map { (rate, items) ->
             TaxGroup(rate, items.fold(Decimal.ZERO) { a, i -> a + i.second.first }.setScale(2), items.fold(Decimal.ZERO) { a, i -> a + i.second.second }.setScale(2))
         }
+        val others = extras.groupBy { it.first }.map { (label, items) ->
+            TaxGroup(null, items.fold(Decimal.ZERO) { a, i -> a + i.second.first }.setScale(2), items.fold(Decimal.ZERO) { a, i -> a + i.second.second }.setScale(2), label)
+        }
         val tipValue = (Decimal.parse(tip.ifBlank { "0" }) ?: return null).setScale(2)
-        val total = (subtotal + groups.fold(Decimal.ZERO) { a, g -> a + g.amount } + tipValue).setScale(2)
-        return Totals(nets, subtotal, discount.setScale(2), groups, tipValue, total)
+        val total = (subtotal + (groups + others).fold(Decimal.ZERO) { a, g -> a + g.amount } + tipValue).setScale(2)
+        return Totals(nets, subtotal, discount.setScale(2), groups + others, tipValue, total)
     }
 }
 
@@ -56,7 +73,7 @@ fun previewInvoiceTotals(linesJson: String, tip: String): String? {
     return ApiJson.encodeToString(
         TotalsDto.serializer(),
         TotalsDto(t.lineNets.map { it.toString() }, t.subtotal.toString(), t.discount.toString(),
-            t.taxes.map { TaxDto(it.rate.name, it.rate.label, it.base.toString(), it.amount.toString()) }, t.tip.toString(), t.total.toString()),
+            t.taxes.map { TaxDto(it.rate?.name ?: it.label, it.label, it.base.toString(), it.amount.toString()) }, t.tip.toString(), t.total.toString()),
     )
 }
 

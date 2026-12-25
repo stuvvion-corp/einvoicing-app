@@ -1,7 +1,7 @@
 import { Plus, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Field } from '@/components/shared/form-dialog';
+import { Field, FormDialog } from '@/components/shared/form-dialog';
 import { NativeSelect } from '@/components/shared/native-select';
 import { TaxpayerLookup } from '@/components/shared/taxpayer-lookup';
 import { PageHeader } from '@/components/shared/page-header';
@@ -14,8 +14,14 @@ import { Input } from '@/components/ui/input';
 import { useApi } from '@/hooks/use-api';
 import { api, errorMessage } from '@/lib/api';
 import { dateTime, money, newIdempotencyKey } from '@/lib/format';
-import { BUYER_ID_TYPES, CONSUMER_FINAL, DECIMAL, PAYMENT_METHODS, VAT_RATES, ecuadorToday, previewTotals } from '@/lib/invoicing';
+import { FREQUENCIES, invoiceJson, BUYER_ID_TYPES, CONSUMER_FINAL, DECIMAL, PAYMENT_METHODS, VAT_RATES, ecuadorToday, inDays, previewTotals } from '@/lib/invoicing';
 import type { CatalogItem, Contact, EmissionPoint, EmitInvoiceRequest, FiscalDocument, InvoiceLine, Issuer, Page } from '@/lib/invoicing-types';
+
+/** ICE de la línea con el cambio aplicado; si queda sin código ni tarifa, la línea no lleva ICE. */
+function iceOf(l: InvoiceLine, patch: Partial<NonNullable<InvoiceLine['ice']>>): InvoiceLine['ice'] {
+    const ice = { code: '', rate: '', ...l.ice, ...patch };
+    return ice.code || ice.rate ? ice : undefined;
+}
 
 const blankLine = (): InvoiceLine => ({ mainCode: '', description: '', quantity: '1', unitPrice: '', discount: '0', vat: 'FIFTEEN' });
 
@@ -32,6 +38,9 @@ export default function NewInvoice() {
     const [buyer, setBuyer] = useState({ idType: '05', id: '', name: '', email: '', address: '' });
     const [lines, setLines] = useState<InvoiceLine[]>([blankLine()]);
     const [method, setMethod] = useState('01');
+    const [plate, setPlate] = useState('');
+    const [quoteUntil, setQuoteUntil] = useState<string | null>(null);
+    const [repeat, setRepeat] = useState<{ name: string; frequency: string; start: string } | null>(null);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [picker, setPicker] = useState<'contacts' | 'catalog' | null>(null);
@@ -48,7 +57,7 @@ export default function NewInvoice() {
         try {
             const d = await api.get<{ id: string; payload: string }>(`api/v1/drafts/${encodeURIComponent(id)}`);
             const f = JSON.parse(d.payload);
-            setIssuerId(f.issuerId ?? ''); setPointId(f.pointId ?? ''); setMethod(f.method ?? '01');
+            setIssuerId(f.issuerId ?? ''); setPointId(f.pointId ?? ''); setMethod(f.method ?? '01'); setPlate(f.plate ?? '');
             setBuyer((b) => ({ ...b, ...f.buyer }));
             setLines(f.lines?.length ? f.lines : [blankLine()]);
             setDraftId(d.id); setParams({ draft: d.id }, { replace: true });
@@ -59,7 +68,7 @@ export default function NewInvoice() {
 
     const saveDraft = async () => {
         setError(null); setNotice(null);
-        const body = { buyerName: buyer.name.trim() || null, total: Number(totals?.total ?? 0), emissionPointId: pointId || null, payload: JSON.stringify({ issuerId, pointId, method, buyer, lines }) };
+        const body = { buyerName: buyer.name.trim() || null, total: Number(totals?.total ?? 0), emissionPointId: pointId || null, payload: JSON.stringify({ issuerId, pointId, method, buyer, lines, plate }) };
         try {
             if (draftId) await api.put(`api/v1/drafts/${encodeURIComponent(draftId)}`, body);
             else { const r = await api.post<{ id: string }>('api/v1/drafts', body); setDraftId(r.id); setParams({ draft: r.id }, { replace: true }); }
@@ -75,7 +84,7 @@ export default function NewInvoice() {
 
     const totals = useMemo(() => previewTotals(lines), [lines]);
     const consumerFinal = buyer.idType === CONSUMER_FINAL.idType;
-    const linesValid = lines.every((l) => l.mainCode.trim() && l.description.trim() && DECIMAL.test(l.quantity) && Number(l.quantity) > 0
+    const linesValid = lines.every((l) => !l.ice || (/^3\d{3}$/.test(l.ice.code) && DECIMAL.test(l.ice.rate))) && lines.every((l) => l.mainCode.trim() && l.description.trim() && DECIMAL.test(l.quantity) && Number(l.quantity) > 0
         && DECIMAL.test(l.unitPrice) && DECIMAL.test(l.discount || '0'));
     const canEmit = !busy && !!pointId && !!totals && linesValid && !!buyer.id.trim() && !!buyer.name.trim()
         && /^\d{2}$/.test(method) && (!buyer.email || buyer.email.includes('@'));
@@ -85,17 +94,22 @@ export default function NewInvoice() {
         ? { ...buyer, idType, id: CONSUMER_FINAL.id, name: CONSUMER_FINAL.name }
         : { ...buyer, idType, ...(buyer.id === CONSUMER_FINAL.id ? { id: '', name: '' } : {}) });
 
-    const emit = async () => {
-        if (!totals || !canEmit) return;
-        const request: EmitInvoiceRequest = {
+    const buildRequest = (): EmitInvoiceRequest | null => {
+        if (!totals || !canEmit) return null;
+        return {
             emissionPointId: pointId,
             issueDate: ecuadorToday(),
             buyer: { idType: buyer.idType, id: buyer.id.trim(), name: buyer.name.trim(), address: buyer.address.trim() || null, email: buyer.email.trim() || null },
             lines: lines.map((l) => ({ ...l, mainCode: l.mainCode.trim(), description: l.description.trim(), discount: l.discount || '0' })),
             payments: [{ method, total: totals.total }],
+            plate: plate || null,
         };
-        // El backend recibe números (BigDecimal): se envían como literales JSON sin pasar por float.
-        const body = JSON.stringify(request).replace(/"(quantity|unitPrice|discount|total)":"(-?\d+(?:\.\d+)?)"/g, '"$1":$2');
+    };
+
+    const emit = async () => {
+        const request = buildRequest();
+        if (!request) return;
+        const body = invoiceJson(request);
         const key = attempt.current?.body === body ? attempt.current.key : newIdempotencyKey();
         attempt.current = { body, key };
         setBusy(true); setError(null);
@@ -153,6 +167,16 @@ export default function NewInvoice() {
                                         <Field label="IVA"><NativeSelect value={l.vat} onChange={(e) => setLine(i, { vat: e.target.value })}>{Object.entries(VAT_RATES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</NativeSelect></Field>
                                         {lines.length > 1 && <Button size="icon" variant="ghost" aria-label="Quitar línea" onClick={() => setLines(lines.filter((_, j) => j !== i))}><Trash2 /></Button>}
                                     </div>
+                                    <details className="md:col-span-12" open={!!(l.ice || l.bottles || l.auxiliaryCode)}>
+                                        <summary className="cursor-pointer text-sm text-muted-foreground">ICE, IRBPNR y transporte</summary>
+                                        <div className="mt-2 grid gap-2 md:grid-cols-5">
+                                            <Field label="Código ICE"><Input inputMode="numeric" maxLength={4} placeholder="3031" value={l.ice?.code ?? ''} onChange={(e) => setLine(i, { ice: iceOf(l, { code: e.target.value.replace(/\D/g, '') }) })} /></Field>
+                                            <Field label={l.ice?.specific ? 'ICE por unidad (USD)' : 'Tarifa ICE (%)'}><Input inputMode="decimal" value={l.ice?.rate ?? ''} onChange={(e) => setLine(i, { ice: iceOf(l, { rate: e.target.value.trim() }) })} /></Field>
+                                            <Field label="Tipo de ICE"><NativeSelect value={l.ice?.specific ? '1' : ''} onChange={(e) => setLine(i, { ice: iceOf(l, { specific: e.target.value === '1' }) })}><option value="">Porcentaje</option><option value="1">Por unidad</option></NativeSelect></Field>
+                                            <Field label="Botellas (IRBPNR)"><Input inputMode="numeric" value={l.bottles ?? ''} onChange={(e) => setLine(i, { bottles: e.target.value.replace(/\D/g, '') || undefined })} /></Field>
+                                            <Field label="Código auxiliar"><Input maxLength={25} value={l.auxiliaryCode ?? ''} onChange={(e) => setLine(i, { auxiliaryCode: e.target.value || undefined })} /></Field>
+                                        </div>
+                                    </details>
                                     <span className="text-right text-sm text-muted-foreground md:col-span-12">Neto: {money(totals?.lineNets[i])}</span>
                                 </div>
                             ))}
@@ -164,9 +188,10 @@ export default function NewInvoice() {
                             {!totals ? <Alert variant="destructive">Revise cantidades, precios y descuentos.</Alert> : <>
                                 <div className="flex justify-between"><span>Subtotal</span><span>{money(totals.subtotal)}</span></div>
                                 <div className="flex justify-between"><span>Descuento</span><span>{money(totals.discount)}</span></div>
-                                {totals.taxes.map((t) => <div key={t.rate} className="flex justify-between"><span>IVA {t.label} (base {money(t.base)})</span><span>{money(t.amount)}</span></div>)}
+                                {totals.taxes.map((t) => <div key={t.rate} className="flex justify-between"><span>{t.label} (base {money(t.base)})</span><span>{money(t.amount)}</span></div>)}
                                 <div className="flex justify-between text-base font-semibold"><span>Total</span><span>{money(totals.total)}</span></div>
                             </>}
+                            <Field label="Placa (solo transporte comercial)"><Input maxLength={10} placeholder="ABC1234" value={plate} onChange={(e) => setPlate(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} /></Field>
                             <Field label="Forma de pago"><NativeSelect value={method} onChange={(e) => setMethod(e.target.value)}>{Object.entries(PAYMENT_METHODS).map(([k, v]) => <option key={k} value={k}>{k} · {v}</option>)}</NativeSelect></Field>
                             <p className="text-xs text-muted-foreground">Catálogo de formas de pago pendiente de validación con la ficha técnica vigente del SRI.</p>
                         </CardContent>
@@ -175,10 +200,34 @@ export default function NewInvoice() {
                     {notice && <Alert>{notice}</Alert>}
                     <div className="flex flex-wrap gap-2">
                         <Button variant="outline" disabled={busy} onClick={saveDraft}>Guardar borrador</Button>
+                        <Button variant="outline" disabled={!canEmit} onClick={() => { setRepeat({ name: buyer.name.trim(), frequency: 'MONTHLY', start: ecuadorToday() }); }}>Repetir cada…</Button>
+                        <Button variant="outline" disabled={!canEmit} onClick={() => setQuoteUntil(inDays(15))}>Guardar como proforma</Button>
                         <Button className="flex-1" disabled={!canEmit} onClick={emit}>{busy ? 'Emitiendo…' : 'Emitir factura'}</Button>
                     </div>
                 </div>}
             </QueryState>
+            {quoteUntil !== null && <FormDialog open onOpenChange={(o) => { if (!o) setQuoteUntil(null); }} title="Proforma" description="Podrás descargarla, enviarla y convertirla en factura."
+                submitLabel="Guardar proforma" canSubmit={quoteUntil >= ecuadorToday()}
+                onSubmit={async () => {
+                    const invoice = buildRequest();
+                    if (!invoice) throw new Error('Complete la factura');
+                    await api.post('api/v1/quotes', JSON.parse(invoiceJson({ validUntil: quoteUntil, invoice })));
+                    navigate('/quotes');
+                }}>
+                <Field label="Válida hasta"><Input type="date" min={ecuadorToday()} value={quoteUntil} onChange={(e) => setQuoteUntil(e.target.value)} /></Field>
+            </FormDialog>}
+            {repeat && <FormDialog open onOpenChange={(o) => { if (!o) setRepeat(null); }} title="Factura recurrente" description="Se emitirá sola con estos datos. La primera sale en la fecha que elijas."
+                submitLabel="Programar" canSubmit={!!repeat.name.trim() && repeat.start >= ecuadorToday()}
+                onSubmit={async () => {
+                    const invoice = buildRequest();
+                    if (!invoice) throw new Error('Complete la factura');
+                    await api.post('api/v1/recurring-invoices', JSON.parse(invoiceJson({ ...repeat, name: repeat.name.trim(), invoice })));
+                    navigate('/recurring');
+                }}>
+                <Field label="Nombre"><Input value={repeat.name} maxLength={120} onChange={(e) => setRepeat({ ...repeat, name: e.target.value })} /></Field>
+                <Field label="Frecuencia"><NativeSelect value={repeat.frequency} onChange={(e) => setRepeat({ ...repeat, frequency: e.target.value })}>{Object.entries(FREQUENCIES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</NativeSelect></Field>
+                <Field label="Primera emisión"><Input type="date" min={ecuadorToday()} value={repeat.start} onChange={(e) => setRepeat({ ...repeat, start: e.target.value })} /></Field>
+            </FormDialog>}
             <DraftsDialog open={showDrafts} onClose={() => setShowDrafts(false)} onPick={(id) => { setShowDrafts(false); void openDraft(id); }} onDeleted={(id) => { if (id === draftId) { setDraftId(''); setParams({}, { replace: true }); } }} />
             <ContactPicker open={picker === 'contacts'} onClose={() => setPicker(null)} onPick={(c) => {
                 setBuyer({ idType: c.idType, id: c.identification, name: c.legalName, email: c.email ?? '', address: c.address ?? '' }); setPicker(null);

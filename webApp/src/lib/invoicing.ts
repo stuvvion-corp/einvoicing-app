@@ -64,3 +64,17 @@ export async function uploadCertificate(issuerId: string, file: File, password: 
     if (r.status < 200 || r.status >= 300) throw new ApiError(r.status, r.errorMessage ?? `Error HTTP ${r.status}`);
     return JSON.parse(r.body) as CertificateStatus;
 }
+
+/** El backend recibe números (BigDecimal): se envían como literales JSON sin pasar por float. */
+export function invoiceJson(value: unknown): string {
+    return JSON.stringify(value).replace(/"(quantity|unitPrice|discount|total|rate|bottles)":"(-?\d+(?:\.\d+)?)"/g, '"$1":$2');
+}
+
+export const FREQUENCIES: Record<string, string> = { WEEKLY: 'Cada semana', MONTHLY: 'Cada mes', YEARLY: 'Cada año' };
+
+/** Fecha `AAAA-MM-DD` a `days` días de hoy en Ecuador. */
+export function inDays(days: number): string {
+    const d = new Date(`${ecuadorToday()}T12:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + days);
+    return d.toISOString().slice(0, 10);
+}

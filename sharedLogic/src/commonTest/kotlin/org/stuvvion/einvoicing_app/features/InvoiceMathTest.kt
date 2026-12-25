@@ -1,5 +1,6 @@
 package org.stuvvion.einvoicing_app.features
 
+import org.stuvvion.einvoicing_app.features.invoicing.IceTax
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -59,5 +60,11 @@ class InvoiceMathTest {
         val k = newIdempotencyKey()
         assertTrue(Regex("^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$").matches(k), k)
         assertTrue(k != newIdempotencyKey())
+    }
+
+    @Test
+    fun iceEntersVatBaseAndIrbpnrDoesNot() {
+        val t = InvoiceMath.totals(listOf(InvoiceLine("L1", "Licor", "10", "10", "0", "FIFTEEN", ice = IceTax("3031", "75"), bottles = "10")))!!
+        assertEquals("201.45", t.total.toString())
     }
 }

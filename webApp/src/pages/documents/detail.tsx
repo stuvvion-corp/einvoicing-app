@@ -1,4 +1,4 @@
-import { FileCode2, FileDown, Printer, RotateCw } from 'lucide-react';
+import { FileCode2, FileDown, Mail, Printer, RotateCw } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
@@ -29,6 +29,8 @@ export default function DocumentDetail() {
     const doc = useApi<FiscalDocument>(base);
     const [message, setMessage] = useState<string | null>(null);
     const [ride, setRide] = useState<string | null>(null);
+    const [mailing, setMailing] = useState(false);
+    const [to, setTo] = useState('');
     const d = doc.data;
 
     useEffect(() => {
@@ -48,9 +50,14 @@ export default function DocumentDetail() {
                         <Button variant="outline" onClick={() => run(async () => setRide(await fetchText(`${base}/ride`, 'text/html')))}><Printer />RIDE</Button>
                         <Button variant="outline" onClick={() => run(() => downloadBinary(`${base}/ride.pdf`, `${d.accessKey}.pdf`, 'application/pdf'))}><FileDown />PDF</Button>
                         <Button variant="outline" onClick={() => run(async () => downloadText(await fetchText(`${base}/xml?kind=XML_AUTHORIZED`, 'application/xml'), `${d.accessKey}.xml`, 'application/xml'))}><FileCode2 />XML</Button>
+                        <Button variant="outline" onClick={() => { setTo(''); setMailing(true); }}><Mail />Enviar por correo</Button>
                     </>}
                 </div>} />
             {message && <Alert>{message}</Alert>}
+            <FormDialog open={mailing} onOpenChange={setMailing} title="Enviar por correo" description="Se adjuntan el PDF y el XML autorizado." submitLabel="Enviar"
+                onSubmit={async () => { await api.post(`${base}/email`, { to: to.trim() || null }); setMessage('Correo enviado'); }}>
+                <Field label="Destinatario (vacío: el correo del comprobante)"><Input type="email" value={to} onChange={(e) => setTo(e.target.value)} maxLength={254} /></Field>
+            </FormDialog>
             <QueryState loading={doc.loading && !d} error={doc.error} onRetry={doc.reload}>
                 {d && <div className="grid gap-4 md:grid-cols-2">
                     <Card>
