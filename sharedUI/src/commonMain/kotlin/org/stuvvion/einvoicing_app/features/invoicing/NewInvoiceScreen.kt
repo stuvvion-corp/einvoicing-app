@@ -134,7 +134,7 @@ fun NewInvoiceScreen(container: AppContainer, onEmitted: (String) -> Unit) {
                     else {
                         InfoRow("Subtotal", money(totals.subtotal.toString()))
                         InfoRow("Descuento", money(totals.discount.toString()))
-                        totals.taxes.forEach { InfoRow("IVA ${it.rate.label} (base ${money(it.base.toString())})", money(it.amount.toString())) }
+                        totals.taxes.forEach { InfoRow("${it.label} (base ${money(it.base.toString())})", money(it.amount.toString())) }
                         Text("Total ${money(totals.total.toString())}", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
                     }
                 }

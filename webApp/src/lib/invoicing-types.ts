@@ -20,13 +20,17 @@ export interface FiscalDocument {
     authorizationNumber?: string | null; authorizedAt?: string | null; total: Amount; lastError?: string | null; createdAt: string;
 }
 
-export interface InvoiceLine { mainCode: string; description: string; quantity: string; unitPrice: string; discount: string; vat: string }
+export interface InvoiceLine {
+    mainCode: string; description: string; quantity: string; unitPrice: string; discount: string; vat: string;
+    auxiliaryCode?: string; ice?: { code: string; rate: string; specific?: boolean }; bottles?: string;
+}
 export interface EmitInvoiceRequest {
     emissionPointId: string; issueDate: string;
     buyer: { idType: string; id: string; name: string; address?: string | null; email?: string | null };
     lines: InvoiceLine[];
     payments: Array<{ method: string; total: string }>;
     tip?: string;
+    plate?: string | null;
 }
 
 export interface Contact {

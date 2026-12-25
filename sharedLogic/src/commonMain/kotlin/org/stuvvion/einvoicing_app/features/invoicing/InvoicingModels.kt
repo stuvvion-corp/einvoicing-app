@@ -159,7 +159,15 @@ data class InvoiceLine(
     @Serializable(with = DecimalAsNumber::class) val discount: String = "0",
     /** Nombre de [VatRate]. */
     val vat: String,
+    val auxiliaryCode: String? = null,
+    val ice: IceTax? = null,
+    /** Botellas plásticas gravadas con IRBPNR. */
+    @Serializable(with = DecimalAsNumber::class) val bottles: String? = null,
 )
+
+/** ICE de una línea: [rate] es porcentaje sobre el neto, o valor por unidad si [specific]. */
+@Serializable
+data class IceTax(val code: String, @Serializable(with = DecimalAsNumber::class) val rate: String, val specific: Boolean = false)
 
 /** `method`: código de forma de pago SRI (2 dígitos). */
 @Serializable data class InvoicePayment(val method: String, @Serializable(with = DecimalAsNumber::class) val total: String, val term: String? = null, val termUnit: String? = null)
@@ -173,6 +181,7 @@ data class EmitInvoiceRequest(
     val payments: List<InvoicePayment>,
     val additionalInfo: Map<String, String> = emptyMap(),
     @Serializable(with = DecimalAsNumber::class) val tip: String = "0",
+    val plate: String? = null,
 )
 
 @Serializable
