@@ -13,10 +13,13 @@ import Home from '@/pages/home';
 import NewInvoice from '@/pages/invoices/new';
 import BulkInvoices from '@/pages/bulk';
 import Quotes from '@/pages/quotes';
+import Purchases from '@/pages/purchases';
+import Reports from '@/pages/reports';
 import RecurringInvoices from '@/pages/recurring';
 import AppearancePage from '@/pages/settings/appearance';
 import NewVoucher from '@/pages/vouchers/new';
 import Webhooks from '@/pages/webhooks';
+import ApiKeys from '@/pages/api-keys';
 
 const crumbs = (...c: Array<[string, string]>) => ({ crumbs: c.map(([title, href]) => ({ title, href })) });
 
@@ -33,6 +36,8 @@ export const router = createBrowserRouter(
                 { path: '/invoices/bulk', element: <BulkInvoices />, handle: crumbs(['Emisión masiva', '/invoices/bulk']) },
                 { path: '/recurring', element: <RecurringInvoices />, handle: crumbs(['Recurrentes', '/recurring']) },
                 { path: '/quotes', element: <Quotes />, handle: crumbs(['Proformas', '/quotes']) },
+                { path: '/purchases', element: <Purchases />, handle: crumbs(['Compras recibidas', '/purchases']) },
+                { path: '/reports', element: <Reports />, handle: crumbs(['Reportes', '/reports']) },
                 { path: '/vouchers/new', element: <NewVoucher />, handle: crumbs(['Otros comprobantes', '/vouchers/new']) },
                 { path: '/documents', element: <Documents />, handle: crumbs(['Comprobantes', '/documents']) },
                 { path: '/documents/:id', element: <DocumentDetail />, handle: crumbs(['Comprobantes', '/documents'], ['Detalle', '/documents']) },
@@ -40,6 +45,7 @@ export const router = createBrowserRouter(
                 { path: '/catalog', element: <Catalog />, handle: crumbs(['Catálogo', '/catalog']) },
                 { path: '/issuers', element: <Issuers />, handle: crumbs(['Emisores', '/issuers']) },
                 { path: '/webhooks', element: <Webhooks />, handle: crumbs(['Webhooks', '/webhooks']) },
+                { path: '/api-keys', element: <ApiKeys />, handle: crumbs(['Claves de API', '/api-keys']) },
                 {
                     path: '/settings', element: <SettingsLayout />, handle: crumbs(['Ajustes', '/settings/appearance']),
                     children: [
