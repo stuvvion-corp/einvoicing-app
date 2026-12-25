@@ -1,7 +1,7 @@
 import { Plus, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Field } from '@/components/shared/form-dialog';
+import { Field, FormDialog } from '@/components/shared/form-dialog';
 import { NativeSelect } from '@/components/shared/native-select';
 import { TaxpayerLookup } from '@/components/shared/taxpayer-lookup';
 import { PageHeader } from '@/components/shared/page-header';
@@ -14,7 +14,7 @@ import { Input } from '@/components/ui/input';
 import { useApi } from '@/hooks/use-api';
 import { api, errorMessage } from '@/lib/api';
 import { dateTime, money, newIdempotencyKey } from '@/lib/format';
-import { BUYER_ID_TYPES, CONSUMER_FINAL, DECIMAL, PAYMENT_METHODS, VAT_RATES, ecuadorToday, previewTotals } from '@/lib/invoicing';
+import { FREQUENCIES, invoiceJson, BUYER_ID_TYPES, CONSUMER_FINAL, DECIMAL, PAYMENT_METHODS, VAT_RATES, ecuadorToday, previewTotals } from '@/lib/invoicing';
 import type { CatalogItem, Contact, EmissionPoint, EmitInvoiceRequest, FiscalDocument, InvoiceLine, Issuer, Page } from '@/lib/invoicing-types';
 
 /** ICE de la línea con el cambio aplicado; si queda sin código ni tarifa, la línea no lleva ICE. */
@@ -39,6 +39,7 @@ export default function NewInvoice() {
     const [lines, setLines] = useState<InvoiceLine[]>([blankLine()]);
     const [method, setMethod] = useState('01');
     const [plate, setPlate] = useState('');
+    const [repeat, setRepeat] = useState<{ name: string; frequency: string; start: string } | null>(null);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [picker, setPicker] = useState<'contacts' | 'catalog' | null>(null);
@@ -92,9 +93,9 @@ export default function NewInvoice() {
         ? { ...buyer, idType, id: CONSUMER_FINAL.id, name: CONSUMER_FINAL.name }
         : { ...buyer, idType, ...(buyer.id === CONSUMER_FINAL.id ? { id: '', name: '' } : {}) });
 
-    const emit = async () => {
-        if (!totals || !canEmit) return;
-        const request: EmitInvoiceRequest = {
+    const buildRequest = (): EmitInvoiceRequest | null => {
+        if (!totals || !canEmit) return null;
+        return {
             emissionPointId: pointId,
             issueDate: ecuadorToday(),
             buyer: { idType: buyer.idType, id: buyer.id.trim(), name: buyer.name.trim(), address: buyer.address.trim() || null, email: buyer.email.trim() || null },
@@ -102,8 +103,12 @@ export default function NewInvoice() {
             payments: [{ method, total: totals.total }],
             plate: plate || null,
         };
-        // El backend recibe números (BigDecimal): se envían como literales JSON sin pasar por float.
-        const body = JSON.stringify(request).replace(/"(quantity|unitPrice|discount|total|rate|bottles)":"(-?\d+(?:\.\d+)?)"/g, '"$1":$2');
+    };
+
+    const emit = async () => {
+        const request = buildRequest();
+        if (!request) return;
+        const body = invoiceJson(request);
         const key = attempt.current?.body === body ? attempt.current.key : newIdempotencyKey();
         attempt.current = { body, key };
         setBusy(true); setError(null);
@@ -194,10 +199,23 @@ export default function NewInvoice() {
                     {notice && <Alert>{notice}</Alert>}
                     <div className="flex flex-wrap gap-2">
                         <Button variant="outline" disabled={busy} onClick={saveDraft}>Guardar borrador</Button>
+                        <Button variant="outline" disabled={!canEmit} onClick={() => { setRepeat({ name: buyer.name.trim(), frequency: 'MONTHLY', start: ecuadorToday() }); }}>Repetir cada…</Button>
                         <Button className="flex-1" disabled={!canEmit} onClick={emit}>{busy ? 'Emitiendo…' : 'Emitir factura'}</Button>
                     </div>
                 </div>}
             </QueryState>
+            {repeat && <FormDialog open onOpenChange={(o) => { if (!o) setRepeat(null); }} title="Factura recurrente" description="Se emitirá sola con estos datos. La primera sale en la fecha que elijas."
+                submitLabel="Programar" canSubmit={!!repeat.name.trim() && repeat.start >= ecuadorToday()}
+                onSubmit={async () => {
+                    const invoice = buildRequest();
+                    if (!invoice) throw new Error('Complete la factura');
+                    await api.post('api/v1/recurring-invoices', JSON.parse(invoiceJson({ ...repeat, name: repeat.name.trim(), invoice })));
+                    navigate('/recurring');
+                }}>
+                <Field label="Nombre"><Input value={repeat.name} maxLength={120} onChange={(e) => setRepeat({ ...repeat, name: e.target.value })} /></Field>
+                <Field label="Frecuencia"><NativeSelect value={repeat.frequency} onChange={(e) => setRepeat({ ...repeat, frequency: e.target.value })}>{Object.entries(FREQUENCIES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</NativeSelect></Field>
+                <Field label="Primera emisión"><Input type="date" min={ecuadorToday()} value={repeat.start} onChange={(e) => setRepeat({ ...repeat, start: e.target.value })} /></Field>
+            </FormDialog>}
             <DraftsDialog open={showDrafts} onClose={() => setShowDrafts(false)} onPick={(id) => { setShowDrafts(false); void openDraft(id); }} onDeleted={(id) => { if (id === draftId) { setDraftId(''); setParams({}, { replace: true }); } }} />
             <ContactPicker open={picker === 'contacts'} onClose={() => setPicker(null)} onPick={(c) => {
                 setBuyer({ idType: c.idType, id: c.identification, name: c.legalName, email: c.email ?? '', address: c.address ?? '' }); setPicker(null);
