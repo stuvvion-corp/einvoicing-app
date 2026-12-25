@@ -14,7 +14,7 @@ import { Input } from '@/components/ui/input';
 import { useApi } from '@/hooks/use-api';
 import { api, errorMessage } from '@/lib/api';
 import { dateTime, money, newIdempotencyKey } from '@/lib/format';
-import { FREQUENCIES, invoiceJson, BUYER_ID_TYPES, CONSUMER_FINAL, DECIMAL, PAYMENT_METHODS, VAT_RATES, ecuadorToday, previewTotals } from '@/lib/invoicing';
+import { FREQUENCIES, invoiceJson, BUYER_ID_TYPES, CONSUMER_FINAL, DECIMAL, PAYMENT_METHODS, VAT_RATES, ecuadorToday, inDays, previewTotals } from '@/lib/invoicing';
 import type { CatalogItem, Contact, EmissionPoint, EmitInvoiceRequest, FiscalDocument, InvoiceLine, Issuer, Page } from '@/lib/invoicing-types';
 
 /** ICE de la línea con el cambio aplicado; si queda sin código ni tarifa, la línea no lleva ICE. */
@@ -39,6 +39,7 @@ export default function NewInvoice() {
     const [lines, setLines] = useState<InvoiceLine[]>([blankLine()]);
     const [method, setMethod] = useState('01');
     const [plate, setPlate] = useState('');
+    const [quoteUntil, setQuoteUntil] = useState<string | null>(null);
     const [repeat, setRepeat] = useState<{ name: string; frequency: string; start: string } | null>(null);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -200,10 +201,21 @@ export default function NewInvoice() {
                     <div className="flex flex-wrap gap-2">
                         <Button variant="outline" disabled={busy} onClick={saveDraft}>Guardar borrador</Button>
                         <Button variant="outline" disabled={!canEmit} onClick={() => { setRepeat({ name: buyer.name.trim(), frequency: 'MONTHLY', start: ecuadorToday() }); }}>Repetir cada…</Button>
+                        <Button variant="outline" disabled={!canEmit} onClick={() => setQuoteUntil(inDays(15))}>Guardar como proforma</Button>
                         <Button className="flex-1" disabled={!canEmit} onClick={emit}>{busy ? 'Emitiendo…' : 'Emitir factura'}</Button>
                     </div>
                 </div>}
             </QueryState>
+            {quoteUntil !== null && <FormDialog open onOpenChange={(o) => { if (!o) setQuoteUntil(null); }} title="Proforma" description="Podrás descargarla, enviarla y convertirla en factura."
+                submitLabel="Guardar proforma" canSubmit={quoteUntil >= ecuadorToday()}
+                onSubmit={async () => {
+                    const invoice = buildRequest();
+                    if (!invoice) throw new Error('Complete la factura');
+                    await api.post('api/v1/quotes', JSON.parse(invoiceJson({ validUntil: quoteUntil, invoice })));
+                    navigate('/quotes');
+                }}>
+                <Field label="Válida hasta"><Input type="date" min={ecuadorToday()} value={quoteUntil} onChange={(e) => setQuoteUntil(e.target.value)} /></Field>
+            </FormDialog>}
             {repeat && <FormDialog open onOpenChange={(o) => { if (!o) setRepeat(null); }} title="Factura recurrente" description="Se emitirá sola con estos datos. La primera sale en la fecha que elijas."
                 submitLabel="Programar" canSubmit={!!repeat.name.trim() && repeat.start >= ecuadorToday()}
                 onSubmit={async () => {

@@ -71,3 +71,10 @@ export function invoiceJson(value: unknown): string {
 }
 
 export const FREQUENCIES: Record<string, string> = { WEEKLY: 'Cada semana', MONTHLY: 'Cada mes', YEARLY: 'Cada año' };
+
+/** Fecha `AAAA-MM-DD` a `days` días de hoy en Ecuador. */
+export function inDays(days: number): string {
+    const d = new Date(`${ecuadorToday()}T12:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + days);
+    return d.toISOString().slice(0, 10);
+}
