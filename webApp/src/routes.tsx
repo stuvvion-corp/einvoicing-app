@@ -19,6 +19,7 @@ import RecurringInvoices from '@/pages/recurring';
 import AppearancePage from '@/pages/settings/appearance';
 import NewVoucher from '@/pages/vouchers/new';
 import Webhooks from '@/pages/webhooks';
+import ApiKeys from '@/pages/api-keys';
 
 const crumbs = (...c: Array<[string, string]>) => ({ crumbs: c.map(([title, href]) => ({ title, href })) });
 
@@ -44,6 +45,7 @@ export const router = createBrowserRouter(
                 { path: '/catalog', element: <Catalog />, handle: crumbs(['Catálogo', '/catalog']) },
                 { path: '/issuers', element: <Issuers />, handle: crumbs(['Emisores', '/issuers']) },
                 { path: '/webhooks', element: <Webhooks />, handle: crumbs(['Webhooks', '/webhooks']) },
+                { path: '/api-keys', element: <ApiKeys />, handle: crumbs(['Claves de API', '/api-keys']) },
                 {
                     path: '/settings', element: <SettingsLayout />, handle: crumbs(['Ajustes', '/settings/appearance']),
                     children: [

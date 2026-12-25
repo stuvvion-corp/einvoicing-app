@@ -1,4 +1,4 @@
-import { ChartColumn, Inbox, ClipboardList, BookOpen, Building2, FileDiff, FilePlus2, FileText, Home, Repeat, Sheet as SheetIcon, Users as UsersIcon, Webhook } from 'lucide-react';
+import { KeyRound, ChartColumn, Inbox, ClipboardList, BookOpen, Building2, FileDiff, FilePlus2, FileText, Home, Repeat, Sheet as SheetIcon, Users as UsersIcon, Webhook } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import AppLogo from '@/components/app-logo';
 import { NavMain, type NavItem } from '@/components/nav-main';
@@ -23,7 +23,7 @@ export function AppSidebar() {
         { title: 'Contactos', to: '/contacts', icon: UsersIcon },
         { title: 'Catálogo', to: '/catalog', icon: BookOpen },
         { title: 'Emisores', to: '/issuers', icon: Building2 },
-        ...(owner ? [{ title: 'Webhooks', to: '/webhooks', icon: Webhook }] : []),
+        ...(owner ? [{ title: 'Webhooks', to: '/webhooks', icon: Webhook }, { title: 'Claves de API', to: '/api-keys', icon: KeyRound }] : []),
     ];
     return (
         <Sidebar collapsible="icon" variant="sidebar">
