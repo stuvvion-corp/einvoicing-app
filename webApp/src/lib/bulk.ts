@@ -1,4 +1,5 @@
 import type { InvoiceLine } from './invoicing-types';
+import { tr } from '@/i18n/tr';
 
 export const BULK_COLUMNS = ['factura', 'tipo_id', 'identificacion', 'razon_social', 'email', 'direccion', 'codigo', 'descripcion', 'cantidad', 'precio', 'descuento', 'iva', 'forma_pago'] as const;
 
@@ -42,24 +43,24 @@ const decimal = (v: string) => v.trim().replace(',', '.');
 /** Las filas con el mismo valor en `factura` son líneas de una sola factura; los datos del cliente salen de la primera. */
 export function readBulk(text: string): { invoices: BulkInvoice[]; errors: string[] } {
     const [header, ...rows] = parseCsv(text);
-    if (!header) return { invoices: [], errors: ['El archivo está vacío.'] };
+    if (!header) return { invoices: [], errors: [tr('El archivo está vacío.')] };
     const names = header.map((h) => h.trim().toLowerCase());
     const missing = BULK_COLUMNS.filter((c) => !names.includes(c));
-    if (missing.length) return { invoices: [], errors: [`Faltan columnas: ${missing.join(', ')}`] };
+    if (missing.length) return { invoices: [], errors: [tr('Faltan columnas: {c}', { c: missing.join(', ') })] };
 
     const invoices = new Map<string, BulkInvoice>();
     const errors: string[] = [];
     rows.forEach((values, i) => {
         const get = (c: (typeof BULK_COLUMNS)[number]) => (values[names.indexOf(c)] ?? '').trim();
-        const at = `Fila ${i + 2}`;
+        const at = tr('Fila {n}', { n: i + 2 });
         const ref = get('factura');
         const vat = VAT[get('iva').toLowerCase().replace('%', '')];
         const line: InvoiceLine = { mainCode: get('codigo'), description: get('descripcion'), quantity: decimal(get('cantidad')), unitPrice: decimal(get('precio')), discount: decimal(get('descuento')) || '0', vat };
         const number = /^\d+(\.\d{1,6})?$/;
-        if (!ref) errors.push(`${at}: falta el valor de «factura»`);
-        else if (!vat) errors.push(`${at}: IVA no reconocido (use 0, 5, 12, 13, 14, 15, no_objeto o exento)`);
-        else if (!line.mainCode || !line.description) errors.push(`${at}: falta código o descripción`);
-        else if (![line.quantity, line.unitPrice, line.discount].every((v) => number.test(v))) errors.push(`${at}: cantidad, precio o descuento no válidos (sin separador de miles)`);
+        if (!ref) errors.push(`${at}: ${tr('falta el valor de «factura»')}`);
+        else if (!vat) errors.push(`${at}: ${tr('IVA no reconocido (use 0, 5, 12, 13, 14, 15, no_objeto o exento)')}`);
+        else if (!line.mainCode || !line.description) errors.push(`${at}: ${tr('falta código o descripción')}`);
+        else if (![line.quantity, line.unitPrice, line.discount].every((v) => number.test(v))) errors.push(`${at}: ${tr('cantidad, precio o descuento no válidos (sin separador de miles)')}`);
         else {
             const found = invoices.get(ref);
             if (found) found.lines.push(line);
@@ -68,7 +69,7 @@ export function readBulk(text: string): { invoices: BulkInvoice[]; errors: strin
                 const idType = get('tipo_id').padStart(2, '0');
                 const width = idType === '05' ? 10 : idType === '04' ? 13 : 0;
                 const id = get('identificacion').padStart(width, '0');
-                if (!get('razon_social') || !id) errors.push(`${at}: falta la identificación o la razón social`);
+                if (!get('razon_social') || !id) errors.push(`${at}: ${tr('falta la identificación o la razón social')}`);
                 else invoices.set(ref, { ref, buyer: { idType, id, name: get('razon_social'), email: get('email') || null, address: get('direccion') || null }, lines: [line], method: get('forma_pago').padStart(2, '0') || '01' });
             }
         }

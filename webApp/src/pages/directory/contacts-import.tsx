@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from '@/components/ui/input';
 import { api, errorMessage } from '@/lib/api';
 import { downloadText, fetchText } from '@/lib/invoicing';
+import { tr } from '@/i18n/tr';
 
 type ImportResult = { created: number; updated: number; errors: string[] };
 
@@ -31,15 +32,15 @@ export function ContactsImport({ onImported }: { onImported: () => Promise<void>
 
     return (
         <>
-            <Button variant="outline" onClick={() => { setResult(null); setError(null); setOpen(true); }}><Upload />Importar</Button>
+            <Button variant="outline" onClick={() => { setResult(null); setError(null); setOpen(true); }}><Upload />{tr('Importar')}</Button>
             <Dialog open={open} onOpenChange={setOpen}>
                 <DialogContent>
-                    <DialogHeader><DialogTitle>Importar contactos</DialogTitle><DialogDescription>Archivo CSV con las columnas de la plantilla.</DialogDescription></DialogHeader>
-                    <Button variant="outline" className="w-fit" onClick={template}><FileDown />Descargar plantilla</Button>
+                    <DialogHeader><DialogTitle>{tr('Importar contactos')}</DialogTitle><DialogDescription>{tr('Archivo CSV con las columnas de la plantilla.')}</DialogDescription></DialogHeader>
+                    <Button variant="outline" className="w-fit" onClick={template}><FileDown />{tr('Descargar plantilla')}</Button>
                     <Input type="file" accept=".csv,text/csv" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void upload(f); }} />
-                    {busy && <p className="text-sm text-muted-foreground">Importando…</p>}
+                    {busy && <p className="text-sm text-muted-foreground">{tr('Importando…')}</p>}
                     {error && <Alert variant="destructive">{error}</Alert>}
-                    {result && <Alert>{result.created} creados · {result.updated} actualizados · {result.errors.length} con error</Alert>}
+                    {result && <Alert>{result.created}{' '}{tr('creados ·')}{' '}{result.updated}{' '}{tr('actualizados ·')}{' '}{result.errors.length}{' '}{tr('con error')}</Alert>}
                     {!!result?.errors.length && <ul className="max-h-40 overflow-y-auto text-sm text-destructive">{result.errors.map((e) => <li key={e}>{e}</li>)}</ul>}
                 </DialogContent>
             </Dialog>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { api, errorMessage } from '@/lib/api';
+import { tr } from '@/i18n/tr';
 
 export type Taxpayer = {
     identification: string; idType: string; legalName: string; tradeName: string | null; address: string | null; status: string | null;
@@ -40,7 +41,7 @@ export function TaxpayerLookup({ identification, onFound }: { identification: st
         return () => { alive = false; window.clearTimeout(timer); };
     }, [identification]);
 
-    if (state.loading) return <p className="text-xs text-muted-foreground">Consultando el registro del SRI…</p>;
+    if (state.loading) return <p className="text-xs text-muted-foreground">{tr('Consultando el registro del SRI…')}</p>;
     if (state.error) return <Alert variant="destructive">{state.error}</Alert>;
     if (!state.found) return null;
     const t = state.found;

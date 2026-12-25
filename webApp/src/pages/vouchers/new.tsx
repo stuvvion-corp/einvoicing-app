@@ -18,9 +18,10 @@ import { BUYER_ID_TYPES, DECIMAL, PAYMENT_METHODS, VAT_RATES, ecuadorToday, prev
 import type { DocumentRow, DocumentSearchPage, EmissionPoint, FiscalDocument, InvoiceLine, Issuer } from '@/lib/invoicing-types';
 import { blankGuide, GuideForm, guidePayload } from './guide-form';
 import { decimalsAsNumbers, supportFromAccessKey, withheld, VAT_PERCENT_CODES } from '@/lib/vouchers';
+import { tr } from '@/i18n/tr';
 
 type Kind = 'credit-notes' | 'debit-notes' | 'withholdings' | 'dispatch-guides' | 'purchase-settlements';
-const TITLES: Record<Kind, string> = { 'credit-notes': 'Nota de crédito', 'debit-notes': 'Nota de débito', withholdings: 'Comprobante de retención', 'dispatch-guides': 'Guía de remisión', 'purchase-settlements': 'Liquidación de compra' };
+const TITLES: Record<Kind, string> = { 'credit-notes': tr('Nota de crédito'), 'debit-notes': tr('Nota de débito'), withholdings: tr('Comprobante de retención'), 'dispatch-guides': tr('Guía de remisión'), 'purchase-settlements': tr('Liquidación de compra') };
 const isNote = (k: Kind) => k === 'credit-notes' || k === 'debit-notes';
 const blankLine = (): InvoiceLine => ({ mainCode: '', description: '', quantity: '1', unitPrice: '', discount: '0', vat: 'FIFTEEN' });
 const blankRetention = () => ({ taxCode: '1', withholdingCode: '', base: '', percent: '' });
@@ -129,104 +130,104 @@ export default function NewVoucher() {
         <NativeSelect value={value} onChange={(e) => onChange(e.target.value)}>{Object.entries(VAT_RATES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</NativeSelect>
     );
     const paymentSelect = (
-        <Field label="Forma de pago"><NativeSelect value={method} onChange={(e) => setMethod(e.target.value)}>{Object.entries(PAYMENT_METHODS).map(([k, v]) => <option key={k} value={k}>{k} · {v}</option>)}</NativeSelect></Field>
+        <Field label={tr('Forma de pago')}><NativeSelect value={method} onChange={(e) => setMethod(e.target.value)}>{Object.entries(PAYMENT_METHODS).map(([k, v]) => <option key={k} value={k}>{k} · {v}</option>)}</NativeSelect></Field>
     );
 
     return (
         <>
             <PageHeader title={TITLES[kind]} description={kind === 'purchase-settlements' && linesValid ? `Total ${money(previewTotals(lines)?.total)}` : undefined} />
             <QueryState loading={issuers.loading} error={issuers.error} onRetry={issuers.reload}>
-                {issuers.data?.length === 0 ? <Alert>Registre un emisor en Emisores antes de emitir.</Alert> : <div className="grid gap-4">
+                {issuers.data?.length === 0 ? <Alert>{tr('Registre un emisor en Emisores antes de emitir.')}</Alert> : <div className="grid gap-4">
                     <Card>
                         <CardContent className="grid gap-3 md:grid-cols-3">
-                            <Field label="Tipo"><NativeSelect value={kind} onChange={(e) => { setKind(e.target.value as Kind); setError(null); }}>{Object.entries(TITLES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</NativeSelect></Field>
-                            <Field label="Emisor"><NativeSelect value={issuerId} onChange={(e) => { setIssuerId(e.target.value); setPointId(''); }}><option value="">Selecciona…</option>{(issuers.data ?? []).map((i) => <option key={i.id} value={i.id}>{i.taxId} · {i.legalName}</option>)}</NativeSelect></Field>
-                            <Field label="Punto de emisión"><NativeSelect value={pointId} onChange={(e) => setPointId(e.target.value)}><option value="">Selecciona…</option>{activePoints.map((p) => <option key={p.id} value={p.id}>{p.establishmentCode}-{p.code}</option>)}</NativeSelect></Field>
+                            <Field label={tr('Tipo')}><NativeSelect value={kind} onChange={(e) => { setKind(e.target.value as Kind); setError(null); }}>{Object.entries(TITLES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</NativeSelect></Field>
+                            <Field label={tr('Emisor')}><NativeSelect value={issuerId} onChange={(e) => { setIssuerId(e.target.value); setPointId(''); }}><option value="">{tr('Selecciona…')}</option>{(issuers.data ?? []).map((i) => <option key={i.id} value={i.id}>{i.taxId} · {i.legalName}</option>)}</NativeSelect></Field>
+                            <Field label={tr('Punto de emisión')}><NativeSelect value={pointId} onChange={(e) => setPointId(e.target.value)}><option value="">{tr('Selecciona…')}</option>{activePoints.map((p) => <option key={p.id} value={p.id}>{p.establishmentCode}-{p.code}</option>)}</NativeSelect></Field>
                         </CardContent>
                     </Card>
 
                     {isNote(kind) && <Card>
-                        <CardHeader className="flex flex-row items-center justify-between"><CardTitle className="text-sm">Factura que se modifica</CardTitle><Button size="sm" variant="outline" onClick={() => setPicking(true)}>Elegir factura</Button></CardHeader>
+                        <CardHeader className="flex flex-row items-center justify-between"><CardTitle className="text-sm">{tr('Factura que se modifica')}</CardTitle><Button size="sm" variant="outline" onClick={() => setPicking(true)}>{tr('Elegir factura')}</Button></CardHeader>
                         <CardContent className="grid gap-3 text-sm">
-                            {invoice && support ? <p><span className="font-medium">{support.number}</span> · {invoice.buyerName} ({invoice.buyerId}) · {money(invoice.total)}</p> : <p className="text-muted-foreground">Solo facturas autorizadas por el SRI.</p>}
-                            <Field label="Motivo"><Input value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} /></Field>
+                            {invoice && support ? <p><span className="font-medium">{support.number}</span> · {invoice.buyerName} ({invoice.buyerId}) · {money(invoice.total)}</p> : <p className="text-muted-foreground">{tr('Solo facturas autorizadas por el SRI.')}</p>}
+                            <Field label={tr('Motivo')}><Input value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} /></Field>
                         </CardContent>
                     </Card>}
 
                     {kind === 'dispatch-guides' && <GuideForm value={guide} onChange={setGuide} />}
 
                     {kind === 'purchase-settlements' && <Card>
-                        <CardHeader><CardTitle className="text-sm">Proveedor</CardTitle></CardHeader>
+                        <CardHeader><CardTitle className="text-sm">{tr('Proveedor')}</CardTitle></CardHeader>
                         <CardContent className="grid gap-3 md:grid-cols-3">
-                            <Field label="Tipo de identificación"><NativeSelect value={supplier.idType} onChange={(e) => setSupplier({ ...supplier, idType: e.target.value })}>{Object.entries(BUYER_ID_TYPES).filter(([k]) => k !== '07').map(([k, v]) => <option key={k} value={k}>{v}</option>)}</NativeSelect></Field>
-                            <Field label="Identificación"><Input value={supplier.id} maxLength={20} onChange={(e) => setSupplier({ ...supplier, id: e.target.value.trim() })} /></Field>
-                            <Field label="Nombres o razón social"><Input value={supplier.name} maxLength={300} onChange={(e) => setSupplier({ ...supplier, name: e.target.value })} /></Field>
+                            <Field label={tr('Tipo de identificación')}><NativeSelect value={supplier.idType} onChange={(e) => setSupplier({ ...supplier, idType: e.target.value })}>{Object.entries(BUYER_ID_TYPES).filter(([k]) => k !== '07').map(([k, v]) => <option key={k} value={k}>{v}</option>)}</NativeSelect></Field>
+                            <Field label={tr('Identificación')}><Input value={supplier.id} maxLength={20} onChange={(e) => setSupplier({ ...supplier, id: e.target.value.trim() })} /></Field>
+                            <Field label={tr('Nombres o razón social')}><Input value={supplier.name} maxLength={300} onChange={(e) => setSupplier({ ...supplier, name: e.target.value })} /></Field>
                             <div className="empty:hidden md:col-span-3"><TaxpayerLookup identification={supplier.id} onFound={(t) => setSupplier((c) => ({ ...c, name: t.legalName, address: t.address ?? c.address }))} /></div>
-                            <Field label="Dirección"><Input value={supplier.address} maxLength={300} onChange={(e) => setSupplier({ ...supplier, address: e.target.value })} /></Field>
-                            <Field label="Correo (opcional)"><Input type="email" value={supplier.email} maxLength={300} onChange={(e) => setSupplier({ ...supplier, email: e.target.value.trim() })} /></Field>
+                            <Field label={tr('Dirección')}><Input value={supplier.address} maxLength={300} onChange={(e) => setSupplier({ ...supplier, address: e.target.value })} /></Field>
+                            <Field label={tr('Correo (opcional)')}><Input type="email" value={supplier.email} maxLength={300} onChange={(e) => setSupplier({ ...supplier, email: e.target.value.trim() })} /></Field>
                             {paymentSelect}
                         </CardContent>
                     </Card>}
 
                     {(kind === 'credit-notes' || kind === 'purchase-settlements') && <Card>
-                        <CardHeader className="flex flex-row items-center justify-between"><CardTitle className="text-sm">{kind === 'credit-notes' ? 'Detalle a acreditar' : 'Detalle de la compra'}</CardTitle><Button size="sm" variant="outline" onClick={() => setLines([...lines, blankLine()])}><Plus />Línea</Button></CardHeader>
+                        <CardHeader className="flex flex-row items-center justify-between"><CardTitle className="text-sm">{kind === 'credit-notes' ? tr('Detalle a acreditar') : tr('Detalle de la compra')}</CardTitle><Button size="sm" variant="outline" onClick={() => setLines([...lines, blankLine()])}><Plus />{tr('Línea')}</Button></CardHeader>
                         <CardContent className="grid gap-3">
                             {lines.map((l, i) => (
                                 <div key={i} className="grid gap-2 rounded border p-3 md:grid-cols-12">
-                                    <div className="md:col-span-2"><Field label="Código"><Input value={l.mainCode} maxLength={25} onChange={(e) => setLine(i, { mainCode: e.target.value })} /></Field></div>
-                                    <div className="md:col-span-4"><Field label="Descripción"><Input value={l.description} maxLength={300} onChange={(e) => setLine(i, { description: e.target.value })} /></Field></div>
-                                    <div className="md:col-span-1"><Field label="Cant."><Input inputMode="decimal" value={l.quantity} onChange={(e) => setLine(i, { quantity: e.target.value.trim() })} /></Field></div>
-                                    <div className="md:col-span-2"><Field label="Precio"><Input inputMode="decimal" value={l.unitPrice} onChange={(e) => setLine(i, { unitPrice: e.target.value.trim() })} /></Field></div>
-                                    <div className="md:col-span-1"><Field label="Desc."><Input inputMode="decimal" value={l.discount} onChange={(e) => setLine(i, { discount: e.target.value.trim() })} /></Field></div>
+                                    <div className="md:col-span-2"><Field label={tr('Código')}><Input value={l.mainCode} maxLength={25} onChange={(e) => setLine(i, { mainCode: e.target.value })} /></Field></div>
+                                    <div className="md:col-span-4"><Field label={tr('Descripción')}><Input value={l.description} maxLength={300} onChange={(e) => setLine(i, { description: e.target.value })} /></Field></div>
+                                    <div className="md:col-span-1"><Field label={tr('Cant.')}><Input inputMode="decimal" value={l.quantity} onChange={(e) => setLine(i, { quantity: e.target.value.trim() })} /></Field></div>
+                                    <div className="md:col-span-2"><Field label={tr('Precio')}><Input inputMode="decimal" value={l.unitPrice} onChange={(e) => setLine(i, { unitPrice: e.target.value.trim() })} /></Field></div>
+                                    <div className="md:col-span-1"><Field label={tr('Desc.')}><Input inputMode="decimal" value={l.discount} onChange={(e) => setLine(i, { discount: e.target.value.trim() })} /></Field></div>
                                     <div className="md:col-span-2 flex items-end gap-1">
-                                        <Field label="IVA">{vatSelect(l.vat, (v) => setLine(i, { vat: v }))}</Field>
-                                        {lines.length > 1 && <Button size="icon" variant="ghost" aria-label="Quitar línea" onClick={() => setLines(lines.filter((_, j) => j !== i))}><Trash2 /></Button>}
+                                        <Field label={tr('IVA')}>{vatSelect(l.vat, (v) => setLine(i, { vat: v }))}</Field>
+                                        {lines.length > 1 && <Button size="icon" variant="ghost" aria-label={tr('Quitar línea')} onClick={() => setLines(lines.filter((_, j) => j !== i))}><Trash2 /></Button>}
                                     </div>
                                 </div>
                             ))}
-                            <p className="text-right text-sm font-semibold">Total: {money(previewTotals(lines)?.total)}</p>
+                            <p className="text-right text-sm font-semibold">{tr('Total:')}{' '}{money(previewTotals(lines)?.total)}</p>
                         </CardContent>
                     </Card>}
 
                     {kind === 'debit-notes' && <Card>
-                        <CardHeader><CardTitle className="text-sm">Cargo adicional</CardTitle></CardHeader>
+                        <CardHeader><CardTitle className="text-sm">{tr('Cargo adicional')}</CardTitle></CardHeader>
                         <CardContent className="grid gap-3 md:grid-cols-3">
-                            <Field label="Valor sin IVA"><Input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.trim())} /></Field>
-                            <Field label="IVA">{vatSelect(vat, setVat)}</Field>
+                            <Field label={tr('Valor sin IVA')}><Input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.trim())} /></Field>
+                            <Field label={tr('IVA')}>{vatSelect(vat, setVat)}</Field>
                             {paymentSelect}
-                            <p className="text-right text-sm font-semibold md:col-span-3">Total: {money(debit?.total)}</p>
+                            <p className="text-right text-sm font-semibold md:col-span-3">{tr('Total:')}{' '}{money(debit?.total)}</p>
                         </CardContent>
                     </Card>}
 
                     {kind === 'withholdings' && <>
                         <Card>
-                            <CardHeader><CardTitle className="text-sm">Proveedor y documento sustento</CardTitle></CardHeader>
+                            <CardHeader><CardTitle className="text-sm">{tr('Proveedor y documento sustento')}</CardTitle></CardHeader>
                             <CardContent className="grid gap-3 md:grid-cols-3">
-                                <Field label="Tipo de identificación"><NativeSelect value={subject.idType} onChange={(e) => setSubject({ ...subject, idType: e.target.value })}>{Object.entries(BUYER_ID_TYPES).filter(([k]) => k !== '07').map(([k, v]) => <option key={k} value={k}>{v}</option>)}</NativeSelect></Field>
-                                <Field label="Identificación"><Input value={subject.id} maxLength={20} onChange={(e) => setSubject({ ...subject, id: e.target.value.trim() })} /></Field>
-                                <Field label="Razón social"><Input value={subject.name} maxLength={300} onChange={(e) => setSubject({ ...subject, name: e.target.value })} /></Field>
-                                <Field label="Número de factura (15 dígitos)"><Input value={sustento.docNumber} placeholder="001-001-000000001" maxLength={17} onChange={(e) => setSustento({ ...sustento, docNumber: e.target.value })} /></Field>
-                                <Field label="Fecha de la factura"><Input type="date" value={sustento.issueDate} onChange={(e) => setSustento({ ...sustento, issueDate: e.target.value })} /></Field>
-                                <Field label="Código de sustento (Tabla 5)"><Input value={sustento.supportCode} maxLength={2} inputMode="numeric" onChange={(e) => setSustento({ ...sustento, supportCode: e.target.value.replace(/\D/g, '') })} /></Field>
-                                <Field label="Subtotal sin IVA"><Input inputMode="decimal" value={sustento.subtotal} onChange={(e) => setSustento({ ...sustento, subtotal: e.target.value.trim() })} /></Field>
-                                <Field label="IVA">{vatSelect(sustento.vat, (v) => setSustento({ ...sustento, vat: v }))}</Field>
+                                <Field label={tr('Tipo de identificación')}><NativeSelect value={subject.idType} onChange={(e) => setSubject({ ...subject, idType: e.target.value })}>{Object.entries(BUYER_ID_TYPES).filter(([k]) => k !== '07').map(([k, v]) => <option key={k} value={k}>{v}</option>)}</NativeSelect></Field>
+                                <Field label={tr('Identificación')}><Input value={subject.id} maxLength={20} onChange={(e) => setSubject({ ...subject, id: e.target.value.trim() })} /></Field>
+                                <Field label={tr('Razón social')}><Input value={subject.name} maxLength={300} onChange={(e) => setSubject({ ...subject, name: e.target.value })} /></Field>
+                                <Field label={tr('Número de factura (15 dígitos)')}><Input value={sustento.docNumber} placeholder="001-001-000000001" maxLength={17} onChange={(e) => setSustento({ ...sustento, docNumber: e.target.value })} /></Field>
+                                <Field label={tr('Fecha de la factura')}><Input type="date" value={sustento.issueDate} onChange={(e) => setSustento({ ...sustento, issueDate: e.target.value })} /></Field>
+                                <Field label={tr('Código de sustento (Tabla 5)')}><Input value={sustento.supportCode} maxLength={2} inputMode="numeric" onChange={(e) => setSustento({ ...sustento, supportCode: e.target.value.replace(/\D/g, '') })} /></Field>
+                                <Field label={tr('Subtotal sin IVA')}><Input inputMode="decimal" value={sustento.subtotal} onChange={(e) => setSustento({ ...sustento, subtotal: e.target.value.trim() })} /></Field>
+                                <Field label={tr('IVA')}>{vatSelect(sustento.vat, (v) => setSustento({ ...sustento, vat: v }))}</Field>
                                 {paymentSelect}
-                                <p className="text-right text-sm font-semibold md:col-span-3">Total de la factura: {money(retained?.total)}</p>
+                                <p className="text-right text-sm font-semibold md:col-span-3">{tr('Total de la factura:')}{' '}{money(retained?.total)}</p>
                             </CardContent>
                         </Card>
                         <Card>
-                            <CardHeader className="flex flex-row items-center justify-between"><CardTitle className="text-sm">Retenciones</CardTitle><Button size="sm" variant="outline" onClick={() => setRetentions([...retentions, blankRetention()])}><Plus />Retención</Button></CardHeader>
+                            <CardHeader className="flex flex-row items-center justify-between"><CardTitle className="text-sm">{tr('Retenciones')}</CardTitle><Button size="sm" variant="outline" onClick={() => setRetentions([...retentions, blankRetention()])}><Plus />{tr('Retención')}</Button></CardHeader>
                             <CardContent className="grid gap-3">
                                 {retentions.map((r, i) => (
                                     <div key={i} className="grid gap-2 rounded border p-3 md:grid-cols-4">
-                                        <Field label="Impuesto"><NativeSelect value={r.taxCode} onChange={(e) => setRetention(i, { taxCode: e.target.value })}><option value="1">Renta</option><option value="2">IVA</option><option value="6">ISD</option></NativeSelect></Field>
-                                        <Field label="Código de retención"><Input value={r.withholdingCode} maxLength={5} onChange={(e) => setRetention(i, { withholdingCode: e.target.value })} /></Field>
-                                        <Field label="Base"><Input inputMode="decimal" value={r.base} onChange={(e) => setRetention(i, { base: e.target.value.trim() })} /></Field>
+                                        <Field label={tr('Impuesto')}><NativeSelect value={r.taxCode} onChange={(e) => setRetention(i, { taxCode: e.target.value })}><option value="1">{tr('Renta')}</option><option value="2">{tr('IVA')}</option><option value="6">{tr('ISD')}</option></NativeSelect></Field>
+                                        <Field label={tr('Código de retención')}><Input value={r.withholdingCode} maxLength={5} onChange={(e) => setRetention(i, { withholdingCode: e.target.value })} /></Field>
+                                        <Field label={tr('Base')}><Input inputMode="decimal" value={r.base} onChange={(e) => setRetention(i, { base: e.target.value.trim() })} /></Field>
                                         <div className="flex items-end gap-1">
-                                            <Field label="Porcentaje"><Input inputMode="decimal" value={r.percent} onChange={(e) => setRetention(i, { percent: e.target.value.trim() })} /></Field>
-                                            {retentions.length > 1 && <Button size="icon" variant="ghost" aria-label="Quitar retención" onClick={() => setRetentions(retentions.filter((_, j) => j !== i))}><Trash2 /></Button>}
+                                            <Field label={tr('Porcentaje')}><Input inputMode="decimal" value={r.percent} onChange={(e) => setRetention(i, { percent: e.target.value.trim() })} /></Field>
+                                            {retentions.length > 1 && <Button size="icon" variant="ghost" aria-label={tr('Quitar retención')} onClick={() => setRetentions(retentions.filter((_, j) => j !== i))}><Trash2 /></Button>}
                                         </div>
-                                        <span className="text-right text-sm text-muted-foreground md:col-span-4">Retenido: {money(withheld(r.base, r.percent))}</span>
+                                        <span className="text-right text-sm text-muted-foreground md:col-span-4">{tr('Retenido:')}{' '}{money(withheld(r.base, r.percent))}</span>
                                     </div>
                                 ))}
                             </CardContent>
@@ -234,7 +235,7 @@ export default function NewVoucher() {
                     </>}
 
                     {error && <Alert variant="destructive">{error}</Alert>}
-                    <Button disabled={busy || !pointId || !payload} onClick={emit}>{busy ? 'Emitiendo…' : `Emitir ${TITLES[kind].toLowerCase()}`}</Button>
+                    <Button disabled={busy || !pointId || !payload} onClick={emit}>{busy ? tr('Emitiendo…') : tr('Emitir {t}', { t: TITLES[kind].toLowerCase() })}</Button>
                 </div>}
             </QueryState>
             <InvoicePicker open={picking} onClose={() => setPicking(false)} onPick={(d) => { setInvoice(d); setPicking(false); }} />
@@ -249,11 +250,11 @@ function InvoicePicker({ open, onClose, onPick }: { open: boolean; onClose: () =
     return (
         <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
             <DialogContent>
-                <DialogHeader><DialogTitle>Facturas autorizadas</DialogTitle></DialogHeader>
-                <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); setQuery(q.trim()); }}><Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Número, clave, RUC o cliente" /><Button type="submit">Buscar</Button></form>
+                <DialogHeader><DialogTitle>{tr('Facturas autorizadas')}</DialogTitle></DialogHeader>
+                <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); setQuery(q.trim()); }}><Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr('Número, clave, RUC o cliente')} /><Button type="submit">{tr('Buscar')}</Button></form>
                 <QueryState loading={page.loading} error={page.error} onRetry={page.reload}>
                     <div className="max-h-80 divide-y overflow-y-auto rounded border">
-                        {(page.data?.items ?? []).length === 0 && <p className="p-2 text-sm text-muted-foreground">Sin facturas autorizadas</p>}
+                        {(page.data?.items ?? []).length === 0 && <p className="p-2 text-sm text-muted-foreground">{tr('Sin facturas autorizadas')}</p>}
                         {(page.data?.items ?? []).map((d) => (
                             <button key={d.id} type="button" onClick={() => onPick(d)} className="grid w-full p-2 text-left text-sm hover:bg-muted/50">
                                 <span className="font-medium">{d.number} · {money(d.total)}</span><span className="text-muted-foreground">{d.buyerName}</span>

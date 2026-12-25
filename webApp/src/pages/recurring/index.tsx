@@ -11,6 +11,7 @@ import { useApi } from '@/hooks/use-api';
 import { api, errorMessage } from '@/lib/api';
 import { date } from '@/lib/format';
 import { FREQUENCIES } from '@/lib/invoicing';
+import { tr } from '@/i18n/tr';
 
 type Recurring = { id: string; name: string; frequency: string; nextRun: string; active: boolean; lastDocumentId: string | null; lastError: string | null };
 
@@ -27,30 +28,30 @@ export default function RecurringInvoices() {
 
     return (
         <>
-            <PageHeader title="Facturas recurrentes" description="Se emiten solas. Para crear una, llena una factura y pulsa «Repetir cada…»."
-                actions={<Button asChild variant="outline"><Link to="/invoices/new">Nueva factura</Link></Button>} />
+            <PageHeader title={tr('Facturas recurrentes')} description={tr('Se emiten solas. Para crear una, llena una factura y pulsa «Repetir cada…».')}
+                actions={<Button asChild variant="outline"><Link to="/invoices/new">{tr('Nueva factura')}</Link></Button>} />
             {error && <Alert variant="destructive">{error}</Alert>}
             <QueryState loading={list.loading && !list.data} error={list.error} onRetry={list.reload}>
                 <Card><CardContent className="divide-y">
-                    {list.data?.length === 0 && <p className="py-2 text-sm text-muted-foreground">Aún no hay facturas recurrentes.</p>}
+                    {list.data?.length === 0 && <p className="py-2 text-sm text-muted-foreground">{tr('Aún no hay facturas recurrentes.')}</p>}
                     {(list.data ?? []).map((r) => (
                         <div key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
                             <div className="grid">
                                 <span className="font-medium">{r.name}</span>
-                                <span className="text-muted-foreground">{FREQUENCIES[r.frequency]} · {r.active ? `próxima ${date(r.nextRun)}` : 'en pausa'}</span>
+                                <span className="text-muted-foreground">{FREQUENCIES[r.frequency]} · {r.active ? `próxima ${date(r.nextRun)}` : tr('en pausa')}</span>
                                 {r.lastError && <span className="text-destructive">{r.lastError}</span>}
                             </div>
                             <div className="flex gap-2">
-                                {r.lastDocumentId && <Button asChild size="sm" variant="ghost"><Link to={`/documents/${r.lastDocumentId}`}>Última factura</Link></Button>}
-                                <Button size="sm" variant="outline" onClick={() => void toggle(r)}>{r.active ? <><Pause />Pausar</> : <><Play />Reanudar</>}</Button>
-                                <Button size="icon" variant="ghost" aria-label="Eliminar" onClick={() => setRemoving(r)}><Trash2 /></Button>
+                                {r.lastDocumentId && <Button asChild size="sm" variant="ghost"><Link to={`/documents/${r.lastDocumentId}`}>{tr('Última factura')}</Link></Button>}
+                                <Button size="sm" variant="outline" onClick={() => void toggle(r)}>{r.active ? <><Pause />{tr('Pausar')}</> : <><Play />{tr('Reanudar')}</>}</Button>
+                                <Button size="icon" variant="ghost" aria-label={tr('Eliminar')} onClick={() => setRemoving(r)}><Trash2 /></Button>
                             </div>
                         </div>
                     ))}
                 </CardContent></Card>
             </QueryState>
-            <ConfirmDialog open={!!removing} onOpenChange={(o) => { if (!o) setRemoving(null); }} title="Eliminar factura recurrente"
-                description={`«${removing?.name}» dejará de emitirse. Las facturas ya emitidas no cambian.`} confirmLabel="Eliminar" destructive
+            <ConfirmDialog open={!!removing} onOpenChange={(o) => { if (!o) setRemoving(null); }} title={tr('Eliminar factura recurrente')}
+                description={tr('«{n}» dejará de emitirse. Las facturas ya emitidas no cambian.', { n: removing?.name ?? '' })} confirmLabel={tr('Eliminar')} destructive
                 onConfirm={async () => { if (removing) { await api.del(`api/v1/recurring-invoices/${removing.id}`); await list.reload(); } }} />
         </>
     );

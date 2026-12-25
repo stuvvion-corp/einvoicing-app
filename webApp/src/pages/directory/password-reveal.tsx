@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { api, errorMessage } from '@/lib/api';
+import { tr } from '@/i18n/tr';
 
 /**
  * Contraseña de la firma guardada: código de 6 dígitos al correo verificado del OWNER y, con él, la contraseña.
@@ -36,23 +37,23 @@ export function PasswordReveal({ base, open, onClose }: { base: string; open: bo
         <Dialog open={open} onOpenChange={(o) => { if (!o && !busy) close(); }}>
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>Contraseña de la firma</DialogTitle>
-                    <DialogDescription>Por seguridad te enviamos un código de 6 dígitos al correo de tu cuenta.</DialogDescription>
+                    <DialogTitle>{tr('Contraseña de la firma')}</DialogTitle>
+                    <DialogDescription>{tr('Por seguridad te enviamos un código de 6 dígitos al correo de tu cuenta.')}</DialogDescription>
                 </DialogHeader>
                 {password !== null ? (
                     <div className="grid gap-3">
-                        <Field label="Contraseña"><Input readOnly value={password} autoComplete="off" onFocus={(e) => e.target.select()} /></Field>
-                        <Button onClick={close}>Listo</Button>
+                        <Field label={tr('Contraseña')}><Input readOnly value={password} autoComplete="off" onFocus={(e) => e.target.select()} /></Field>
+                        <Button onClick={close}>{tr('Listo')}</Button>
                     </div>
                 ) : sentTo === null ? (
-                    <Button disabled={busy} onClick={() => void send()}>{busy ? 'Enviando…' : 'Enviar código'}</Button>
+                    <Button disabled={busy} onClick={() => void send()}>{busy ? tr('Enviando…') : tr('Enviar código')}</Button>
                 ) : (
                     <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); if (!busy && code.length === 6) void reveal(); }}>
-                        <p className="text-sm text-muted-foreground">Enviado a {sentTo}. Vence en {minutes} minutos.</p>
-                        <Field label="Código"><Input value={code} inputMode="numeric" autoComplete="one-time-code" maxLength={6} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} /></Field>
+                        <p className="text-sm text-muted-foreground">{tr('Enviado a')}{' '}{sentTo}{tr('. Vence en')}{' '}{minutes}{' '}{tr('minutos.')}</p>
+                        <Field label={tr('Código')}><Input value={code} inputMode="numeric" autoComplete="one-time-code" maxLength={6} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} /></Field>
                         <div className="flex justify-end gap-2">
-                            <Button type="button" variant="ghost" disabled={busy} onClick={() => void send()}>Reenviar</Button>
-                            <Button type="submit" disabled={busy || code.length !== 6}>{busy ? 'Comprobando…' : 'Ver contraseña'}</Button>
+                            <Button type="button" variant="ghost" disabled={busy} onClick={() => void send()}>{tr('Reenviar')}</Button>
+                            <Button type="submit" disabled={busy || code.length !== 6}>{busy ? tr('Comprobando…') : tr('Ver contraseña')}</Button>
                         </div>
                     </form>
                 )}

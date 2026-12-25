@@ -10,6 +10,7 @@ import { useApi } from '@/hooks/use-api';
 import { useSession } from '@/hooks/use-session';
 import { dateTime, money } from '@/lib/format';
 import type { ContingencyStatus, DocumentSearchPage } from '@/lib/invoicing-types';
+import { tr } from '@/i18n/tr';
 
 /** Inicio: estado del SRI (contingencia) y últimos comprobantes. */
 export default function Home() {
@@ -21,33 +22,33 @@ export default function Home() {
 
     return (
         <>
-            <PageHeader title="Inicio" description={snap?.username ?? undefined}
-                actions={<Button asChild><Link to="/invoices/new"><FilePlus2 />Nueva factura</Link></Button>} />
+            <PageHeader title={tr('Inicio')} description={snap?.username ?? undefined}
+                actions={<Button asChild><Link to="/invoices/new"><FilePlus2 />{tr('Nueva factura')}</Link></Button>} />
             <div className="grid gap-4 md:grid-cols-3">
                 <Card>
-                    <CardHeader><CardTitle className="text-sm">Servicio del SRI</CardTitle></CardHeader>
+                    <CardHeader><CardTitle className="text-sm">{tr('Servicio del SRI')}</CardTitle></CardHeader>
                     <CardContent className="grid gap-2 text-sm">
                         {c ? <StatusBadge value={c.mode} /> : <span className="text-muted-foreground">{contingency.error ?? '…'}</span>}
-                        {c?.sriUnavailableSince && <span className="text-muted-foreground">Sin respuesta desde {dateTime(c.sriUnavailableSince)}</span>}
+                        {c?.sriUnavailableSince && <span className="text-muted-foreground">{tr('Sin respuesta desde')}{' '}{dateTime(c.sriUnavailableSince)}</span>}
                     </CardContent>
                 </Card>
                 <Card>
-                    <CardHeader><CardTitle className="text-sm">Pendientes de autorización</CardTitle></CardHeader>
+                    <CardHeader><CardTitle className="text-sm">{tr('Pendientes de autorización')}</CardTitle></CardHeader>
                     <CardContent className="grid gap-1 text-sm">
                         <span className="text-2xl font-semibold">{c?.pendingDocuments ?? '—'}</span>
                         {c && Object.entries(c.pendingByState).map(([s, n]) => <span key={s} className="flex items-center justify-between"><StatusBadge value={s} />{n}</span>)}
                     </CardContent>
                 </Card>
                 <Card>
-                    <CardHeader><CardTitle className="text-sm">Plazo de autorización</CardTitle></CardHeader>
+                    <CardHeader><CardTitle className="text-sm">{tr('Plazo de autorización')}</CardTitle></CardHeader>
                     <CardContent className="text-sm text-muted-foreground">{c ? `Hasta ${c.maxHoursToAuthorize} h` : '—'}</CardContent>
                 </Card>
             </div>
             {c?.mode === 'CONTINGENCY' && <Alert>{c.note}</Alert>}
-            <h2 className="text-base font-semibold">Últimos comprobantes</h2>
+            <h2 className="text-base font-semibold">{tr('Últimos comprobantes')}</h2>
             <QueryState loading={recent.loading} error={recent.error} onRetry={recent.reload}>
                 <div className="divide-y rounded-lg border">
-                    {(recent.data?.items ?? []).length === 0 && <p className="p-4 text-sm text-muted-foreground">Aún no hay comprobantes</p>}
+                    {(recent.data?.items ?? []).length === 0 && <p className="p-4 text-sm text-muted-foreground">{tr('Aún no hay comprobantes')}</p>}
                     {(recent.data?.items ?? []).map((d) => (
                         <button key={d.id} type="button" onClick={() => navigate(`/documents/${d.id}`)}
                             className="flex w-full items-center justify-between gap-3 p-3 text-left text-sm hover:bg-muted/50">

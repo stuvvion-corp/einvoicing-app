@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import type { ElementType, PointerEvent, ReactNode } from 'react';
 import { cn } from '@/lib/utils';
+import { tr } from '@/i18n/tr';
 
 /* ───────────── helpers ───────────── */
 
@@ -129,7 +130,7 @@ export function Empty({ children, icon }: { children: ReactNode; icon?: ReactNod
 /* ───────────── meter ───────────── */
 
 export function Meter({ used, limit, format = num }: { used: number; limit: number | null; format?: (n: number) => string }) {
-    if (limit === null) return <p className="text-xs text-muted-foreground">Unlimited on your plan</p>;
+    if (limit === null) return <p className="text-xs text-muted-foreground">{tr('Ilimitado en tu plan')}</p>;
     const pct = Math.min(100, (used / Math.max(limit, 1)) * 100);
     const color = toneVar[toneFor(pct)];
     return (
@@ -141,7 +142,7 @@ export function Meter({ used, limit, format = num }: { used: number; limit: numb
                 />
             </div>
             <p className="mt-1.5 text-xs text-muted-foreground tabular-nums">
-                {pct.toFixed(1)}% of {format(limit)}
+                {pct.toFixed(1)}{tr('% de')} {format(limit)}
             </p>
         </div>
     );
@@ -194,7 +195,7 @@ export function StackedArea({
     const [hover, setHover] = useState<number | null>(null);
     const n = labels.length;
 
-    if (n < 2) return <Empty>Not enough data in this period yet.</Empty>;
+    if (n < 2) return <Empty>{tr('Aún no hay datos suficientes en este periodo.')}</Empty>;
 
     const W = 1000;
     const H = height;

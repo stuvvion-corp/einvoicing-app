@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { tr } from '@/i18n/tr';
 
 type Props = { loading: boolean; error: string | null; onRetry?: () => void; children: ReactNode };
 
@@ -18,7 +19,7 @@ export function QueryState({ loading, error, onRetry, children }: Props) {
         return (
             <Alert variant="destructive" className="flex items-center justify-between gap-3">
                 <span>{error}</span>
-                {onRetry && <Button size="sm" variant="outline" onClick={onRetry}>Reintentar</Button>}
+                {onRetry && <Button size="sm" variant="outline" onClick={onRetry}>{tr('Reintentar')}</Button>}
             </Alert>
         );
     }

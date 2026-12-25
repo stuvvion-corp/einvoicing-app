@@ -1,5 +1,6 @@
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
+import { tr } from '@/i18n/tr';
 
 type Tone = 'success' | 'warning' | 'danger' | 'muted' | 'neutral';
 const TONE: Record<Tone, string> = {
@@ -10,28 +11,28 @@ const TONE: Record<Tone, string> = {
     neutral: 'border-border text-foreground',
 };
 const MAP: Record<string, [string, Tone]> = {
-    VALIDATING: ['Validando', 'muted'], VALIDATION_FAILED: ['Datos inválidos', 'danger'], GENERATED: ['Generado', 'muted'], SIGNED: ['Firmado', 'muted'],
-    SUBMITTING: ['Enviando', 'warning'], SUBMISSION_UNCERTAIN: ['Envío incierto', 'warning'], SUBMITTED: ['Recibido por el SRI', 'warning'],
-    PROCESSING: ['En proceso SRI', 'warning'], AUTHORIZED: ['Autorizado', 'success'], NOT_AUTHORIZED: ['No autorizado', 'danger'],
-    RETURNED: ['Devuelto', 'danger'], FILED_IN_SRI: ['Presentada en SRI', 'warning'], CONFIRMED: ['Confirmada', 'success'],
-    NORMAL: ['SRI operativo', 'success'], CONTINGENCY: ['SRI sin respuesta', 'danger'], RECEIVED: ['Recibido', 'warning'], NONE: ['Sin enviar', 'muted'],
-    VOIDED: ['Anulado', 'danger'],
-    TERMINATED: ['Desvinculado', 'muted'], CALCULATED: ['Calculado', 'warning'],
-    PRESENT: ['Presente', 'success'], LATE: ['Atraso', 'warning'], ABSENT: ['Ausente', 'danger'], INCOMPLETE: ['Incompleto', 'warning'],
-    HOLIDAY: ['Feriado', 'neutral'], REST_DAY: ['Descanso', 'muted'], NO_SCHEDULE: ['Sin jornada', 'muted'], ON_LEAVE: ['Permiso', 'neutral'],
-    ACTIVE: ['Activo', 'success'], SUSPENDED: ['Suspendido', 'danger'], RETIRED: ['Retirada', 'muted'],
-    TRIAL: ['Prueba', 'warning'], PAST_DUE: ['En mora', 'warning'], CANCELED: ['Cancelada', 'muted'],
-    DRAFT: ['Borrador', 'muted'], PUBLISHED: ['Publicada', 'success'],
-    ISSUED: ['Emitida', 'warning'], PAID: ['Pagada', 'success'], VOID: ['Anulada', 'danger'],
-    SUCCESS: ['Éxito', 'success'], FAILURE: ['Fallo', 'danger'], DENIED: ['Denegado', 'danger'],
-    PUBLIC: ['Pública', 'neutral'], PRIVATE: ['Privada', 'neutral'], OWNER: ['Propietario', 'neutral'], MEMBER: ['Miembro', 'neutral'],
-    PENDING: ['Pendiente', 'warning'], APPROVED: ['Aprobada', 'success'], REJECTED: ['Rechazada', 'danger'], EXPIRED: ['Vencida', 'muted'],
-    CONSUMED: ['Consumida', 'muted'], ENDED: ['Finalizada', 'muted'], REVOKED: ['Revocada', 'danger'],
-    OPEN: ['Abierto', 'danger'], ACK: ['Reconocido', 'warning'], INVESTIGATING: ['Investigando', 'warning'], MITIGATED: ['Mitigado', 'neutral'],
-    RESOLVED: ['Resuelto', 'success'], CLOSED: ['Cerrado', 'muted'],
+    VALIDATING: [tr('Validando'), 'muted'], VALIDATION_FAILED: [tr('Datos inválidos'), 'danger'], GENERATED: [tr('Generado'), 'muted'], SIGNED: [tr('Firmado'), 'muted'],
+    SUBMITTING: [tr('Enviando'), 'warning'], SUBMISSION_UNCERTAIN: [tr('Envío incierto'), 'warning'], SUBMITTED: [tr('Recibido por el SRI'), 'warning'],
+    PROCESSING: [tr('En proceso SRI'), 'warning'], AUTHORIZED: [tr('Autorizado'), 'success'], NOT_AUTHORIZED: [tr('No autorizado'), 'danger'],
+    RETURNED: [tr('Devuelto'), 'danger'], FILED_IN_SRI: [tr('Presentada en SRI'), 'warning'], CONFIRMED: [tr('Confirmada'), 'success'],
+    NORMAL: ['SRI operativo', 'success'], CONTINGENCY: [tr('SRI sin respuesta'), 'danger'], RECEIVED: [tr('Recibido'), 'warning'], NONE: [tr('Sin enviar'), 'muted'],
+    VOIDED: [tr('Anulado'), 'danger'],
+    TERMINATED: [tr('Desvinculado'), 'muted'], CALCULATED: [tr('Calculado'), 'warning'],
+    PRESENT: [tr('Presente'), 'success'], LATE: [tr('Atraso'), 'warning'], ABSENT: [tr('Ausente'), 'danger'], INCOMPLETE: [tr('Incompleto'), 'warning'],
+    HOLIDAY: [tr('Feriado'), 'neutral'], REST_DAY: [tr('Descanso'), 'muted'], NO_SCHEDULE: [tr('Sin jornada'), 'muted'], ON_LEAVE: [tr('Permiso'), 'neutral'],
+    ACTIVE: [tr('Activo'), 'success'], SUSPENDED: [tr('Suspendido'), 'danger'], RETIRED: [tr('Retirada'), 'muted'],
+    TRIAL: [tr('Prueba'), 'warning'], PAST_DUE: [tr('En mora'), 'warning'], CANCELED: [tr('Cancelada'), 'muted'],
+    DRAFT: [tr('Borrador'), 'muted'], PUBLISHED: [tr('Publicada'), 'success'],
+    ISSUED: [tr('Emitida'), 'warning'], PAID: [tr('Pagada'), 'success'], VOID: [tr('Anulada'), 'danger'],
+    SUCCESS: [tr('Éxito'), 'success'], FAILURE: [tr('Fallo'), 'danger'], DENIED: [tr('Denegado'), 'danger'],
+    PUBLIC: [tr('Pública'), 'neutral'], PRIVATE: [tr('Privada'), 'neutral'], OWNER: [tr('Propietario'), 'neutral'], MEMBER: [tr('Miembro'), 'neutral'],
+    PENDING: [tr('Pendiente'), 'warning'], APPROVED: [tr('Aprobada'), 'success'], REJECTED: [tr('Rechazada'), 'danger'], EXPIRED: [tr('Vencida'), 'muted'],
+    CONSUMED: [tr('Consumida'), 'muted'], ENDED: [tr('Finalizada'), 'muted'], REVOKED: [tr('Revocada'), 'danger'],
+    OPEN: [tr('Abierto'), 'danger'], ACK: [tr('Reconocido'), 'warning'], INVESTIGATING: [tr('Investigando'), 'warning'], MITIGATED: [tr('Mitigado'), 'neutral'],
+    RESOLVED: [tr('Resuelto'), 'success'], CLOSED: [tr('Cerrado'), 'muted'],
     SEV1: ['SEV1', 'danger'], SEV2: ['SEV2', 'danger'], SEV3: ['SEV3', 'warning'], SEV4: ['SEV4', 'muted'],
-    REQUESTED: ['Solicitada', 'warning'], PENDING_PAYMENT: ['Pago pendiente', 'warning'], DISABLED: ['Deshabilitada', 'muted'],
-    SUCCEEDED: ['Exitoso', 'success'], FAILED: ['Fallido', 'danger'], CANCELLED: ['Cancelado', 'muted'], MANUAL_REQUIRED: ['Manual', 'warning'],
+    REQUESTED: [tr('Solicitada'), 'warning'], PENDING_PAYMENT: [tr('Pago pendiente'), 'warning'], DISABLED: [tr('Deshabilitada'), 'muted'],
+    SUCCEEDED: [tr('Exitoso'), 'success'], FAILED: [tr('Fallido'), 'danger'], CANCELLED: [tr('Cancelado'), 'muted'], MANUAL_REQUIRED: [tr('Manual'), 'warning'],
 };
 
 /** Valores desconocidos se muestran tal cual (el backend puede añadir estados). */

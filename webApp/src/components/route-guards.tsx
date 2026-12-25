@@ -9,6 +9,7 @@ import { t } from '@/i18n';
 import AppLayout from '@/layouts/app-layout';
 import { MANAGER_URL, type PlanAccess } from '@/lib/access';
 import { signOutEverywhere } from '@/lib/sso';
+import { tr } from '@/i18n/tr';
 
 export function Splash() {
     return <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">{t('loading')}</div>;
@@ -34,11 +35,11 @@ function NotSubscribed() {
     return (
         <div className="flex min-h-screen items-center justify-center p-6">
             <div className="grid max-w-md gap-4 text-center">
-                <h1 className="text-xl font-semibold">Tu organización no tiene la facturación electrónica contratada</h1>
-                <p className="text-sm text-muted-foreground">Tu cuenta STUVVION sirve para todos los productos, pero cada uno se contrata por separado. Elige un plan de StuvFact en Manager y vuelve a entrar.</p>
+                <h1 className="text-xl font-semibold">{tr('Tu organización no tiene la facturación electrónica contratada')}</h1>
+                <p className="text-sm text-muted-foreground">{tr('Tu cuenta STUVVION sirve para todos los productos, pero cada uno se contrata por separado. Elige un plan de StuvFact en Manager y vuelve a entrar.')}</p>
                 <div className="flex justify-center gap-2">
-                    <Button asChild><a href={MANAGER_URL}>Ver planes en Manager</a></Button>
-                    <Button variant="outline" onClick={() => void signOutEverywhere()}>Cerrar sesión</Button>
+                    <Button asChild><a href={MANAGER_URL}>{tr('Ver planes en Manager')}</a></Button>
+                    <Button variant="outline" onClick={() => void signOutEverywhere()}>{tr('Cerrar sesión')}</Button>
                 </div>
             </div>
         </div>
@@ -48,6 +49,6 @@ function NotSubscribed() {
 /** Oculta páginas según permisos (pista de UI; el backend responde 403 igualmente). */
 export function Gate({ allow, children }: { allow: (p: ReturnType<typeof usePermissions>) => boolean; children: ReactNode }) {
     const p = usePermissions();
-    if (!allow(p)) return <Alert variant="destructive">No tienes permisos para ver esta sección.</Alert>;
+    if (!allow(p)) return <Alert variant="destructive">{tr('No tienes permisos para ver esta sección.')}</Alert>;
     return <>{children}</>;
 }

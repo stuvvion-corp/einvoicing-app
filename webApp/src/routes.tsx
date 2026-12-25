@@ -20,6 +20,7 @@ import AppearancePage from '@/pages/settings/appearance';
 import NewVoucher from '@/pages/vouchers/new';
 import Webhooks from '@/pages/webhooks';
 import ApiKeys from '@/pages/api-keys';
+import { tr } from '@/i18n/tr';
 
 const crumbs = (...c: Array<[string, string]>) => ({ crumbs: c.map(([title, href]) => ({ title, href })) });
 
@@ -31,29 +32,29 @@ export const router = createBrowserRouter(
         {
             element: <RequireAuth />,
             children: [
-                { path: '/', element: <Home />, handle: crumbs(['Inicio', '/']) },
-                { path: '/invoices/new', element: <NewInvoice />, handle: crumbs(['Nueva factura', '/invoices/new']) },
-                { path: '/invoices/bulk', element: <BulkInvoices />, handle: crumbs(['Emisión masiva', '/invoices/bulk']) },
-                { path: '/recurring', element: <RecurringInvoices />, handle: crumbs(['Recurrentes', '/recurring']) },
-                { path: '/quotes', element: <Quotes />, handle: crumbs(['Proformas', '/quotes']) },
-                { path: '/purchases', element: <Purchases />, handle: crumbs(['Compras recibidas', '/purchases']) },
-                { path: '/reports', element: <Reports />, handle: crumbs(['Reportes', '/reports']) },
-                { path: '/vouchers/new', element: <NewVoucher />, handle: crumbs(['Otros comprobantes', '/vouchers/new']) },
-                { path: '/documents', element: <Documents />, handle: crumbs(['Comprobantes', '/documents']) },
-                { path: '/documents/:id', element: <DocumentDetail />, handle: crumbs(['Comprobantes', '/documents'], ['Detalle', '/documents']) },
-                { path: '/contacts', element: <Contacts />, handle: crumbs(['Contactos', '/contacts']) },
-                { path: '/catalog', element: <Catalog />, handle: crumbs(['Catálogo', '/catalog']) },
-                { path: '/issuers', element: <Issuers />, handle: crumbs(['Emisores', '/issuers']) },
+                { path: '/', element: <Home />, handle: crumbs([tr('Inicio'), '/']) },
+                { path: '/invoices/new', element: <NewInvoice />, handle: crumbs([tr('Nueva factura'), '/invoices/new']) },
+                { path: '/invoices/bulk', element: <BulkInvoices />, handle: crumbs([tr('Emisión masiva'), '/invoices/bulk']) },
+                { path: '/recurring', element: <RecurringInvoices />, handle: crumbs([tr('Recurrentes'), '/recurring']) },
+                { path: '/quotes', element: <Quotes />, handle: crumbs([tr('Proformas'), '/quotes']) },
+                { path: '/purchases', element: <Purchases />, handle: crumbs([tr('Compras recibidas'), '/purchases']) },
+                { path: '/reports', element: <Reports />, handle: crumbs([tr('Reportes'), '/reports']) },
+                { path: '/vouchers/new', element: <NewVoucher />, handle: crumbs([tr('Otros comprobantes'), '/vouchers/new']) },
+                { path: '/documents', element: <Documents />, handle: crumbs([tr('Comprobantes'), '/documents']) },
+                { path: '/documents/:id', element: <DocumentDetail />, handle: crumbs([tr('Comprobantes'), '/documents'], [tr('Detalle'), '/documents']) },
+                { path: '/contacts', element: <Contacts />, handle: crumbs([tr('Contactos'), '/contacts']) },
+                { path: '/catalog', element: <Catalog />, handle: crumbs([tr('Catálogo'), '/catalog']) },
+                { path: '/issuers', element: <Issuers />, handle: crumbs([tr('Emisores'), '/issuers']) },
                 { path: '/webhooks', element: <Webhooks />, handle: crumbs(['Webhooks', '/webhooks']) },
-                { path: '/api-keys', element: <ApiKeys />, handle: crumbs(['Claves de API', '/api-keys']) },
+                { path: '/api-keys', element: <ApiKeys />, handle: crumbs([tr('Claves de API'), '/api-keys']) },
                 {
-                    path: '/settings', element: <SettingsLayout />, handle: crumbs(['Ajustes', '/settings/appearance']),
+                    path: '/settings', element: <SettingsLayout />, handle: crumbs([tr('Ajustes'), '/settings/appearance']),
                     children: [
                         { index: true, element: <Navigate to="appearance" replace /> },
                         { path: 'appearance', element: <AppearancePage /> },
                     ],
                 },
-                { path: '*', element: <p className="text-sm text-muted-foreground">Página no encontrada</p> },
+                { path: '*', element: <p className="text-sm text-muted-foreground">{tr('Página no encontrada')}</p> },
             ],
         },
     ],

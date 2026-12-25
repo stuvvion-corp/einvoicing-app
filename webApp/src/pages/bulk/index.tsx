@@ -15,6 +15,7 @@ import { BULK_TEMPLATE, decodeCsv, readBulk, type BulkInvoice } from '@/lib/bulk
 import { money } from '@/lib/format';
 import { downloadText, ecuadorToday, invoiceJson, previewTotals } from '@/lib/invoicing';
 import type { EmissionPoint, FiscalDocument, Issuer } from '@/lib/invoicing-types';
+import { tr } from '@/i18n/tr';
 
 type Result = { id?: string; error?: string };
 
@@ -35,10 +36,10 @@ export default function BulkInvoices() {
 
     const load = async (file: File) => {
         setResults({});
-        if (file.size > 1_000_000) { setBatch({ invoices: [], errors: ['El archivo admite hasta 1 MB.'] }); return; }
+        if (file.size > 1_000_000) { setBatch({ invoices: [], errors: [tr('El archivo admite hasta 1 MB.')] }); return; }
         const text = decodeCsv(await file.arrayBuffer());
         const parsed = readBulk(text);
-        if (parsed.invoices.length > 500) parsed.errors.push('Máximo 500 facturas por archivo.');
+        if (parsed.invoices.length > 500) parsed.errors.push(tr('Máximo 500 facturas por archivo.'));
         setBatch(parsed);
     };
 
@@ -47,7 +48,7 @@ export default function BulkInvoices() {
         setBusy(true);
         for (const invoice of batch.invoices) {
             const totals = previewTotals(invoice.lines);
-            if (!totals) { setResults((r) => ({ ...r, [invoice.ref]: { error: 'Valores no válidos' } })); continue; }
+            if (!totals) { setResults((r) => ({ ...r, [invoice.ref]: { error: tr('Valores no válidos') } })); continue; }
             const issueDate = ecuadorToday();
             const body = invoiceJson({ emissionPointId: pointId, issueDate, buyer: invoice.buyer, lines: invoice.lines, payments: [{ method: invoice.method, total: totals.total }] });
             try {
@@ -67,20 +68,20 @@ export default function BulkInvoices() {
 
     return (
         <>
-            <PageHeader title="Emisión masiva" description="Llena la plantilla en Excel y guárdala como CSV. Las filas con el mismo número en «factura» salen en una sola factura. Si algo falla, corrige y vuelve a subirlo el mismo día: las ya emitidas no se repiten."
-                actions={<Button variant="outline" onClick={() => downloadText('\uFEFF' + BULK_TEMPLATE, 'facturas.csv', 'text/csv;charset=utf-8')}><FileDown />Plantilla</Button>} />
+            <PageHeader title={tr('Emisión masiva')} description={tr('Llena la plantilla en Excel y guárdala como CSV. Las filas con el mismo número en «factura» salen en una sola factura. Si algo falla, corrige y vuelve a subirlo el mismo día: las ya emitidas no se repiten.')}
+                actions={<Button variant="outline" onClick={() => downloadText('\uFEFF' + BULK_TEMPLATE, 'facturas.csv', 'text/csv;charset=utf-8')}><FileDown />{tr('Plantilla')}</Button>} />
             <QueryState loading={issuers.loading} error={issuers.error} onRetry={issuers.reload}>
                 <Card><CardContent className="grid gap-3 md:grid-cols-3">
-                    <Field label="Emisor"><NativeSelect value={issuerId} disabled={busy} onChange={(e) => { setIssuerId(e.target.value); setPointId(''); }}><option value="">Selecciona…</option>{(issuers.data ?? []).map((i) => <option key={i.id} value={i.id}>{i.taxId} · {i.legalName}</option>)}</NativeSelect></Field>
-                    <Field label="Punto de emisión"><NativeSelect value={pointId} disabled={busy} onChange={(e) => setPointId(e.target.value)}><option value="">Selecciona…</option>{activePoints.map((p) => <option key={p.id} value={p.id}>{p.establishmentCode}-{p.code}</option>)}</NativeSelect></Field>
-                    <Field label="Archivo CSV"><Input type="file" accept=".csv,text/csv" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void load(f); }} /></Field>
+                    <Field label={tr('Emisor')}><NativeSelect value={issuerId} disabled={busy} onChange={(e) => { setIssuerId(e.target.value); setPointId(''); }}><option value="">{tr('Selecciona…')}</option>{(issuers.data ?? []).map((i) => <option key={i.id} value={i.id}>{i.taxId} · {i.legalName}</option>)}</NativeSelect></Field>
+                    <Field label={tr('Punto de emisión')}><NativeSelect value={pointId} disabled={busy} onChange={(e) => setPointId(e.target.value)}><option value="">{tr('Selecciona…')}</option>{activePoints.map((p) => <option key={p.id} value={p.id}>{p.establishmentCode}-{p.code}</option>)}</NativeSelect></Field>
+                    <Field label={tr('Archivo CSV')}><Input type="file" accept=".csv,text/csv" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void load(f); }} /></Field>
                 </CardContent></Card>
             </QueryState>
             {!!batch?.errors.length && <Alert variant="destructive"><ul>{batch.errors.slice(0, 20).map((e) => <li key={e}>{e}</li>)}</ul></Alert>}
             {!!batch?.invoices.length && <Card><CardContent className="grid gap-3">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                    <span>{batch.invoices.length} facturas{done || failed ? ` · ${done} emitidas · ${failed} con error` : ''}</span>
-                    <Button disabled={busy || !pointId || batch.errors.length > 0} onClick={() => void emit()}>{busy ? 'Emitiendo…' : 'Emitir todas'}</Button>
+                    <span>{batch.invoices.length}{' '}{tr('facturas')}{done || failed ? ` · ${tr('{d} emitidas · {f} con error', { d: done, f: failed })}` : ''}</span>
+                    <Button disabled={busy || !pointId || batch.errors.length > 0} onClick={() => void emit()}>{busy ? tr('Emitiendo…') : tr('Emitir todas')}</Button>
                 </div>
                 <div className="max-h-96 divide-y overflow-y-auto rounded border">
                     {batch.invoices.map((i) => (
@@ -88,7 +89,7 @@ export default function BulkInvoices() {
                             <span>{i.ref} · {i.buyer.name}</span>
                             <span className="flex items-center gap-3">
                                 {money(previewTotals(i.lines)?.total)}
-                                {results[i.ref]?.id && <Link className="underline" to={`/documents/${results[i.ref].id}`}>Ver</Link>}
+                                {results[i.ref]?.id && <Link className="underline" to={`/documents/${results[i.ref].id}`}>{tr('Ver')}</Link>}
                                 {results[i.ref]?.error && <span className="text-destructive">{results[i.ref].error}</span>}
                             </span>
                         </div>
