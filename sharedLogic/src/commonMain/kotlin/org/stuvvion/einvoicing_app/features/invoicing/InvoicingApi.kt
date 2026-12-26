@@ -10,6 +10,7 @@ import io.ktor.client.request.post
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
+import io.ktor.client.statement.bodyAsBytes
 import io.ktor.client.request.forms.MultiPartFormDataContent
 import io.ktor.client.request.forms.formData
 import io.ktor.http.ContentType
@@ -130,6 +131,19 @@ class InvoicingApi(private val http: HttpClient) {
     suspend fun createCatalogItem(r: CatalogRequest): ApiResult<IdResponse> = http.callApi { postJson("$BASE/catalog", r) }
     suspend fun updateCatalogItem(id: String, r: CatalogRequest): ApiResult<CatalogItem> = http.callApi { putJson("$BASE/catalog/${id.seg()}", r) }
     suspend fun deleteCatalogItem(id: String): ApiResult<Unit> = safeApiCall({ }) { http.delete("$BASE/catalog/${id.seg()}") }
+
+    // ---- Compras recibidas ---------------------------------------------------------------------
+    suspend fun purchases(issuerId: String, month: String): ApiResult<List<ReceivedDocument>> =
+        http.callApi { get("$BASE/purchases") { parameter("issuerId", issuerId); parameter("month", month) } }
+    suspend fun importPurchase(request: ImportPurchaseRequest): ApiResult<ImportedPurchase> = http.callApi { postJson("$BASE/purchases", request) }
+    suspend fun deletePurchase(id: String): ApiResult<Unit> = safeApiCall({ }) { http.delete("$BASE/purchases/${id.seg()}") }
+    suspend fun purchaseXml(id: String): ApiResult<String> = safeApiCall({ it.bodyAsText() }) {
+        http.get("$BASE/purchases/${id.seg()}/xml") { header(HttpHeaders.Accept, "application/xml") }
+    }
+    suspend fun purchaseJson(id: String): ApiResult<String> = safeApiCall({ it.bodyAsText() }) { http.get("$BASE/purchases/${id.seg()}/json") }
+    suspend fun purchasePdf(id: String): ApiResult<ByteArray> = safeApiCall({ it.bodyAsBytes() }) {
+        http.get("$BASE/purchases/${id.seg()}/ride.pdf") { header(HttpHeaders.Accept, "application/pdf") }
+    }
 
     // ---- Operación -----------------------------------------------------------------------------
     suspend fun contingency(): ApiResult<ContingencyStatus> = http.callApi { get("$BASE/contingency/status") }

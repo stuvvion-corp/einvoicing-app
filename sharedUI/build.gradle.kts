@@ -1,5 +1,15 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
+// JavaFX (WebView de escritorio) trae binarios por sistema; los instaladores se compilan en cada sistema.
+val javafxPlatform = System.getProperty("os.name").lowercase().let { os ->
+    val arm = System.getProperty("os.arch").lowercase() in listOf("aarch64", "arm64")
+    when {
+        "mac" in os -> if (arm) "mac-aarch64" else "mac"
+        "win" in os -> "win"
+        else -> if (arm) "linux-aarch64" else "linux"
+    }
+}
+
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
     alias(libs.plugins.androidMultiplatformLibrary)
@@ -51,6 +61,11 @@ kotlin {
             implementation(libs.compose.uiToolingPreview)
             implementation(libs.androidx.lifecycle.viewmodelCompose)
             implementation(libs.androidx.lifecycle.runtimeCompose)
+        }
+        jvmMain.dependencies {
+            listOf("base", "graphics", "controls", "media", "web", "swing").forEach {
+                implementation("org.openjfx:javafx-$it:${libs.versions.javafx.get()}:$javafxPlatform")
+            }
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)

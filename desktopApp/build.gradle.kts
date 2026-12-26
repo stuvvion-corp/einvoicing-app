@@ -34,7 +34,8 @@ compose.desktop {
             description = "STUVVION Facturación"
             vendor = "STUVVION"
             // jdk.crypto.ec: TLS con curvas elípticas. jdk.unsupported y java.management: Compose y la biblioteca del llavero.
-            modules("java.logging", "java.management", "java.naming", "java.sql", "jdk.crypto.ec", "jdk.unsupported")
+            modules("java.logging", "java.management", "java.naming", "java.sql", "jdk.crypto.ec", "jdk.unsupported",
+                "jdk.jsobject", "jdk.unsupported.desktop", "jdk.xml.dom", "java.scripting")
             windows {
                 iconFile.set(file("icons/icon.ico"))
                 menuGroup = "STUVVION"

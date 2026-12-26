@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalForeignApi::class)
+@file:OptIn(ExperimentalForeignApi::class, kotlinx.cinterop.BetaInteropApi::class)
 
 package org.stuvvion.einvoicing_app.platform
 
@@ -54,6 +54,22 @@ private class PickerDelegate(private val onPicked: (PickedFile) -> Unit) : NSObj
 
 private fun NSData.toByteArray(): ByteArray = ByteArray(length.toInt()).also { out ->
     if (out.isNotEmpty()) out.usePinned { memcpy(it.addressOf(0), bytes, length) }
+}
+
+/** Quick Look muestra el PDF y permite guardarlo en Archivos o compartirlo. */
+@Composable
+actual fun rememberFileSaver(): (name: String, bytes: ByteArray) -> Unit {
+    val source = remember { PreviewSource() }
+    return { name, bytes ->
+        val path = NSTemporaryDirectory() + name
+        if (bytes.isNotEmpty()) {
+            bytes.usePinned { NSData.create(bytes = it.addressOf(0), length = bytes.size.toULong()) }.writeToFile(path, atomically = true)
+            source.url = NSURL.fileURLWithPath(path)
+            val preview = QLPreviewController()
+            preview.dataSource = source
+            topController()?.presentViewController(preview, animated = true, completion = null)
+        }
+    }
 }
 
 /** Vista previa de iOS (Quick Look): permite imprimir, guardar en Archivos y compartir, en iPhone y iPad. */

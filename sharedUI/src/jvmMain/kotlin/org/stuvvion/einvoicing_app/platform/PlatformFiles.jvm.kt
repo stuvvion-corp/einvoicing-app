@@ -31,6 +31,14 @@ actual fun rememberFilePicker(extensions: List<String>, onPicked: (PickedFile) -
 }
 
 @Composable
+actual fun rememberFileSaver(): (name: String, bytes: ByteArray) -> Unit = remember {
+    { name, bytes ->
+        val dialog = FileDialog(null as Frame?, "Guardar", FileDialog.SAVE).apply { file = name; isVisible = true }
+        dialog.files.firstOrNull()?.writeBytes(bytes)
+    }
+}
+
+@Composable
 actual fun rememberDocumentViewer(): (name: String, content: String) -> Unit = remember {
     { name, content ->
         // Carpeta propia y privada de la sesión; se borra al cerrar la app.

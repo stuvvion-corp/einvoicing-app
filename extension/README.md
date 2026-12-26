@@ -23,3 +23,7 @@ En e-Invoice → Compras recibidas, elegir emisor y mes y pulsar **Consultar** (
 - La clave queda en el almacenamiento local de la extensión, sin cifrar. No llega a los servidores de STUVVION.
 - Un solo intento de ingreso por consulta, para no bloquear la cuenta.
 - Si el SRI cambia sus páginas hay que actualizar `sri.js`.
+
+## Apps de escritorio y móvil
+No usan la extensión: abren SRI en línea dentro de la app (WebView en Android, WKWebView en iOS, WebKit de JavaFX en escritorio)
+y ejecutan este mismo `sri.js`, que se toma al compilar. Un cambio aquí llega a la extensión y a las apps.

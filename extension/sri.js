@@ -61,7 +61,8 @@
     consult.click();
 
     const table = () => byId('frmPrincipal:tablaCompRecibidos');
-    const keysInTable = () => table()?.textContent.match(/(?<!\d)\d{49}(?!\d)/g) ?? [];
+    // Celda por celda: unidas, los dígitos de la celda vecina se pegan a la clave.
+    const keysInTable = () => [...(table()?.querySelectorAll('td') ?? [])].flatMap((td) => td.textContent.match(/(?<!\d)\d{49}(?!\d)/g) ?? []);
     const notice = () => [...document.querySelectorAll('.ui-messages, .ui-growl-message')].map((e) => e.textContent.trim()).find(Boolean);
     // Tres minutos: deja tiempo para resolver un reto del reCAPTCHA.
     const outcome = await until(() => (keysInTable().length && 'rows') || notice(), 180000);

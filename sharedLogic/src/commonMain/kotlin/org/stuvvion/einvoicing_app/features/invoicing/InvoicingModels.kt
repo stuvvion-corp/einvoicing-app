@@ -293,3 +293,16 @@ data class WithholdingData(
 )
 
 @Serializable data class EmitVoucherRequest<T>(val emissionPointId: String, val data: T)
+
+/** Comprobante recibido (compra o retención que le hicieron al emisor). */
+@Serializable
+data class ReceivedDocument(
+    val id: String, val accessKey: String, val type: String, val supplierId: String, val supplierName: String,
+    val number: String, val issueDate: String, val total: Double, val supportCode: String,
+)
+
+@Serializable
+data class ImportPurchaseRequest(val issuerId: String, val xml: String? = null, val accessKey: String? = null)
+
+@Serializable
+data class ImportedPurchase(val imported: Boolean, val number: String? = null, val supplier: String? = null)

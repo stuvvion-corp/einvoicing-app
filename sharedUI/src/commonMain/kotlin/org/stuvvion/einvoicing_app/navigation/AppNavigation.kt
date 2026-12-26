@@ -19,12 +19,14 @@ import org.stuvvion.einvoicing_app.features.invoicing.IssuersScreen
 import org.stuvvion.einvoicing_app.features.invoicing.NewInvoiceScreen
 import org.stuvvion.einvoicing_app.features.invoicing.NoteKind
 import org.stuvvion.einvoicing_app.features.invoicing.NoteScreen
+import org.stuvvion.einvoicing_app.features.invoicing.PurchasesScreen
 import org.stuvvion.einvoicing_app.features.invoicing.WithholdingScreen
 import org.stuvvion.einvoicing_app.features.settings.SettingsScreen
 import org.stuvvion.einvoicing_app.ui.AppIcons
 
 enum class Route(val title: String, val icon: ImageVector) {
     Home(tr("Inicio", "Home"), AppIcons.Home), NewInvoice(tr("Facturar", "Invoice"), AppIcons.NewInvoice), Documents(tr("Comprobantes", "Documents"), AppIcons.Documents),
+    Purchases(tr("Compras recibidas", "Received"), AppIcons.Purchases),
     Contacts(tr("Contactos", "Contacts"), AppIcons.Contacts), Catalog(tr("Catálogo", "Catalog"), AppIcons.Catalog), Issuers(tr("Emisores", "Issuers"), AppIcons.Issuers),
     Settings(tr("Ajustes", "Settings"), AppIcons.Settings),
 }
@@ -63,6 +65,7 @@ fun AppNavigation(user: SessionUser, container: AppContainer, appearance: String
             Route.Home -> HomeScreen(container, user, onNewInvoice = { route = Route.NewInvoice }, onOpen = open)
             Route.NewInvoice -> NewInvoiceScreen(container, onEmitted = { id -> route = Route.Documents; document = id })
             Route.Documents -> DocumentsScreen(container, onOpen = open, onNewWithholding = { withholding = true })
+            Route.Purchases -> PurchasesScreen(container)
             Route.Contacts -> ContactsScreen(container)
             Route.Catalog -> CatalogScreen(container)
             Route.Issuers -> IssuersScreen(container, isOwner)
