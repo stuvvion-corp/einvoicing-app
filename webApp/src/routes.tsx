@@ -16,7 +16,10 @@ import Quotes from '@/pages/quotes';
 import Purchases from '@/pages/purchases';
 import Reports from '@/pages/reports';
 import RecurringInvoices from '@/pages/recurring';
-import AppearancePage from '@/pages/settings/appearance';
+import Billing from '@/pages/settings/billing';
+import General from '@/pages/settings/general';
+import Profile from '@/pages/settings/profile';
+import Users from '@/pages/users';
 import NewVoucher from '@/pages/vouchers/new';
 import Webhooks from '@/pages/webhooks';
 import ApiKeys from '@/pages/api-keys';
@@ -44,14 +47,22 @@ export const router = createBrowserRouter(
                 { path: '/documents/:id', element: <DocumentDetail />, handle: crumbs([tr('Comprobantes'), '/documents'], [tr('Detalle'), '/documents']) },
                 { path: '/contacts', element: <Contacts />, handle: crumbs([tr('Contactos'), '/contacts']) },
                 { path: '/catalog', element: <Catalog />, handle: crumbs([tr('Catálogo'), '/catalog']) },
-                { path: '/issuers', element: <Issuers />, handle: crumbs([tr('Emisores'), '/issuers']) },
-                { path: '/webhooks', element: <Webhooks />, handle: crumbs(['Webhooks', '/webhooks']) },
-                { path: '/api-keys', element: <ApiKeys />, handle: crumbs([tr('Claves de API'), '/api-keys']) },
+                { path: '/users', element: <Users />, handle: crumbs([tr('Usuarios'), '/users']) },
+                // Direcciones anteriores, por si están guardadas.
+                { path: '/issuers', element: <Navigate to="/settings/issuers" replace /> },
+                { path: '/webhooks', element: <Navigate to="/settings/webhooks" replace /> },
+                { path: '/api-keys', element: <Navigate to="/settings/api" replace /> },
                 {
-                    path: '/settings', element: <SettingsLayout />, handle: crumbs([tr('Ajustes'), '/settings/appearance']),
+                    path: '/settings', element: <SettingsLayout />, handle: crumbs([tr('Ajustes'), '/settings/general']),
                     children: [
-                        { index: true, element: <Navigate to="appearance" replace /> },
-                        { path: 'appearance', element: <AppearancePage /> },
+                        { index: true, element: <Navigate to="general" replace /> },
+                        { path: 'appearance', element: <Navigate to="/settings/general" replace /> },
+                        { path: 'profile', element: <Profile /> },
+                        { path: 'general', element: <General /> },
+                        { path: 'issuers', element: <Issuers /> },
+                        { path: 'api', element: <ApiKeys /> },
+                        { path: 'webhooks', element: <Webhooks /> },
+                        { path: 'billing', element: <Billing /> },
                     ],
                 },
                 { path: '*', element: <p className="text-sm text-muted-foreground">{tr('Página no encontrada')}</p> },

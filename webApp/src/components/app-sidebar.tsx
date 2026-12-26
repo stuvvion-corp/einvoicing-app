@@ -1,7 +1,7 @@
 import {
-    ApiIcon, ArrowLeft01Icon, Building02Icon, BookOpen02Icon, ChartColumnIcon, DashboardSpeed02Icon, DeliveryTruck01Icon, File01Icon, FileAddIcon,
+    ArrowLeft01Icon, BookOpen02Icon, ChartColumnIcon, DashboardSpeed02Icon, DeliveryTruck01Icon, File01Icon, FileAddIcon,
     FileMinusIcon, InboxIcon, Invoice01Icon, LegalDocument01Icon, RepeatIcon, Settings02Icon, ShoppingBag01Icon, TableIcon,
-    TaskDaily01Icon, UserMultipleIcon, WebhookIcon,
+    TaskDaily01Icon, UserIcon, UserMultipleIcon, UserMultiple02Icon,
 } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Link, useLocation } from 'react-router-dom';
@@ -10,9 +10,10 @@ import { NavUser } from '@/components/nav-user';
 import type { NavEntry } from '@/components/sidebar-links';
 import { TeamSwitcher } from '@/components/team-switcher';
 import { ThemeSwitcher } from '@/components/theme-switcher';
-import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
+import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupLabel, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { usePermissions } from '@/hooks/use-permissions';
 import { settingsPages } from '@/layouts/settings/nav';
+import { useManagement, type TenantProfile } from '@/lib/management';
 import { tr } from '@/i18n/tr';
 
 export function AppSidebar() {
@@ -44,9 +45,8 @@ function MainSidebar() {
         { title: tr('Reportes'), to: '/reports', icon: ChartColumnIcon },
         { title: tr('Contactos'), to: '/contacts', icon: UserMultipleIcon },
         { title: tr('Catálogo'), to: '/catalog', icon: BookOpen02Icon },
-        { title: tr('Emisores'), to: '/issuers', icon: Building02Icon },
-        ...(owner ? [{ title: 'Webhooks', to: '/webhooks', icon: WebhookIcon }, { title: tr('Claves de API'), to: '/api-keys', icon: ApiIcon }] : []),
-        { title: tr('Ajustes'), to: '/settings/appearance', icon: Settings02Icon },
+        { title: tr('Ajustes'), to: '/settings/general', icon: Settings02Icon },
+        ...(owner ? [{ title: tr('Usuarios'), to: '/users', icon: UserMultiple02Icon }] : []),
     ];
     return (
         <Frame header={<TeamSwitcher />}>
@@ -58,8 +58,10 @@ function MainSidebar() {
     );
 }
 
-/** En Ajustes el menú principal se reemplaza, como en StuvGraph. */
+/** En Ajustes el menú principal se reemplaza, como en StuvGraph: tu cuenta arriba y las pestañas de la organización debajo. */
 function SettingsSidebar() {
+    const { owner } = usePermissions();
+    const { data: me } = useManagement<TenantProfile>('/api/v1/tenant/me');
     return (
         <Frame header={(
             <SidebarMenu>
@@ -71,9 +73,13 @@ function SettingsSidebar() {
             </SidebarMenu>
         )}>
             <SidebarGroup>
+                <SidebarGroupLabel className="truncate">{me?.displayName ?? tr('Cuenta')}</SidebarGroupLabel>
+                <NavMain items={[{ title: tr('Perfil'), to: '/settings/profile', icon: UserIcon }]} />
+            </SidebarGroup>
+            <SidebarGroup>
                 <TeamSwitcher />
                 <div className="mt-1">
-                    <NavMain items={settingsPages} />
+                    <NavMain items={settingsPages.filter((p) => owner || !p.owner)} />
                 </div>
             </SidebarGroup>
         </Frame>
