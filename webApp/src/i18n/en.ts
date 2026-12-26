@@ -466,4 +466,9 @@ export const en = {
   'Dejarás de recibir avisos en {u}.': 'You will stop receiving notifications at {u}.',
   'Nuevo punto de emisión en {c}': 'New issuing point in {c}',
   'Nuevo punto de emisión': 'New issuing point',
+  'Volver a pruebas': 'Back to test',
+  'Pasar a producción': 'Switch to production',
+  'Los comprobantes nuevos se emitirán en pruebas y no tendrán validez tributaria.': 'New documents will be issued in test and will have no tax validity.',
+  'Desde ahora los comprobantes tendrán validez tributaria ante el SRI. Antes, el RUC debe estar habilitado para producción en el SRI.': 'From now on documents will be legally valid with SRI. The RUC must first be enabled for production at SRI.',
+  'Confirmar': 'Confirm',
 } as const;

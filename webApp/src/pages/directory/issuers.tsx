@@ -1,5 +1,6 @@
 import { Eye, KeyRound, Plus, Palette } from 'lucide-react';
 import { useState } from 'react';
+import { ConfirmDialog } from '@/components/shared/confirm-dialog';
 import { Field, FormDialog } from '@/components/shared/form-dialog';
 import { NativeSelect } from '@/components/shared/native-select';
 import { TaxpayerLookup } from '@/components/shared/taxpayer-lookup';
@@ -74,6 +75,8 @@ function IssuerCard({ issuer, owner, onChanged }: { issuer: Issuer; owner: boole
     const [address, setAddress] = useState('');
     const [revealing, setRevealing] = useState(false);
     const [branding, setBranding] = useState(false);
+    const [switching, setSwitching] = useState(false);
+    const production = issuer.environment === 2;
     const c = cert.data;
 
     return (
@@ -84,9 +87,13 @@ function IssuerCard({ issuer, owner, onChanged }: { issuer: Issuer; owner: boole
                     <Button size="sm" variant="outline" onClick={() => { setFile(null); setPassword(''); setDialog('cert'); }}><KeyRound />{issuer.hasCertificate ? tr('Reemplazar firma') : tr('Cargar firma')}</Button>
                     {issuer.hasCertificate && <Button size="sm" variant="outline" onClick={() => setRevealing(true)}><Eye />{tr('Ver contraseña')}</Button>}
                     <Button size="sm" variant="outline" onClick={() => { setCode(''); setAddress(''); setDialog('est'); }}><Plus />{tr('Establecimiento')}</Button>
+                    {(production || issuer.hasCertificate) && <Button size="sm" variant={production ? 'outline' : 'default'} onClick={() => setSwitching(true)}>{production ? tr('Volver a pruebas') : tr('Pasar a producción')}</Button>}
                     <Button size="sm" variant="outline" onClick={() => setBranding(true)}><Palette />{tr('Logo y datos')}</Button>
                 </div>}
             </CardHeader>
+            <ConfirmDialog open={switching} onOpenChange={setSwitching} title={production ? tr('Volver a pruebas') : tr('Pasar a producción')}
+                description={production ? tr('Los comprobantes nuevos se emitirán en pruebas y no tendrán validez tributaria.') : tr('Desde ahora los comprobantes tendrán validez tributaria ante el SRI. Antes, el RUC debe estar habilitado para producción en el SRI.')}
+                confirmLabel={tr('Confirmar')} onConfirm={async () => { await api.put(`${base}/environment`, { environment: production ? 1 : 2 }); await onChanged(); }} />
             <CardContent className="grid gap-3 text-sm">
                 {!issuer.hasCertificate && <Alert variant="destructive">{tr('Sin certificado de firma: no se pueden firmar comprobantes.')}</Alert>}
                 {cert.error && <Alert variant="destructive">{cert.error}</Alert>}

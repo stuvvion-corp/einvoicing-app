@@ -55,6 +55,8 @@ class InvoicingApi(private val http: HttpClient) {
 
     /** Solo OWNER (el backend responde 403 a otros roles). */
     suspend fun createIssuer(r: CreateIssuerRequest): ApiResult<IdResponse> = http.callApi { postJson("$BASE/issuers", r) }
+    suspend fun setIssuerEnvironment(issuerId: String, environment: Int): ApiResult<Unit> =
+        safeApiCall({ }) { http.putJson("$BASE/issuers/${issuerId.seg()}/environment", mapOf("environment" to environment)) }
     suspend fun createEstablishment(issuerId: String, r: CreateEstablishmentRequest): ApiResult<IdResponse> =
         http.callApi { postJson("$BASE/issuers/${issuerId.seg()}/establishments", r) }
     suspend fun createEmissionPoint(issuerId: String, establishmentId: String, r: CreateEmissionPointRequest): ApiResult<IdResponse> =
