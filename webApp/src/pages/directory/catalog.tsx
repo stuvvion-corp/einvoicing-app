@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useApi } from '@/hooks/use-api';
 import { api } from '@/lib/api';
+import { organizationName } from '@/lib/sso';
 import { money } from '@/lib/format';
 import { DECIMAL, VAT_RATES } from '@/lib/invoicing';
 import type { CatalogItem, Page } from '@/lib/invoicing-types';
@@ -45,7 +46,7 @@ export default function Catalog() {
         { id: 'v', header: tr('IVA'), cell: ({ row }) => <Muted>{VAT_RATES[row.original.vatRate] ?? row.original.vatRate}</Muted> },
         { id: 'a', header: '', cell: ({ row }) => <Actions><Button size="sm" variant="outline" onClick={() => edit(row.original)}>{tr('Editar')}</Button><Button size="sm" variant="ghost" onClick={() => setDeleting(row.original)}>{tr('Eliminar')}</Button></Actions> },
     ], []);
-    const valid = !!f.code.trim() && !!f.name.trim() && DECIMAL.test(f.unitPrice);
+    const valid = (!editing || !!f.code.trim()) && !!f.name.trim() && DECIMAL.test(f.unitPrice);
 
     return (
         <>
@@ -57,11 +58,11 @@ export default function Catalog() {
                 onSubmit={async () => {
                     // unitPrice como número JSON exacto (BigDecimal en el backend)
                     const body = { code: f.code.trim(), name: f.name.trim(), kind: f.kind, unitPrice: Number(f.unitPrice), vatRate: f.vatRate };
-                    if (editing) await api.put(`api/v1/catalog/${encodeURIComponent(editing.id)}`, body); else await api.post('api/v1/catalog', body);
+                    if (editing) await api.put(`api/v1/catalog/${encodeURIComponent(editing.id)}`, body); else await api.post('api/v1/catalog', { ...body, companyName: await organizationName() });
                     await page.reload();
                 }}>
                 <div className="grid grid-cols-2 gap-3">
-                    <Field label={tr('Código')}><Input value={f.code} maxLength={25} onChange={(e) => setF({ ...f, code: e.target.value })} /></Field>
+                    <Field label={tr('Código')}><Input value={f.code} maxLength={25} placeholder={editing ? undefined : tr('Automático')} onChange={(e) => setF({ ...f, code: e.target.value })} /></Field>
                     <Field label={tr('Tipo')}><NativeSelect value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}>{Object.entries(KINDS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</NativeSelect></Field>
                     <div className="col-span-2"><Field label={tr('Nombre')}><Input value={f.name} maxLength={300} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field></div>
                     <Field label={tr('Precio unitario (sin IVA)')}><Input inputMode="decimal" value={f.unitPrice} onChange={(e) => setF({ ...f, unitPrice: e.target.value.trim() })} /></Field>

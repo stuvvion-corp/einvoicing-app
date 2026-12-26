@@ -1,6 +1,6 @@
 import { Plus, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Field } from '@/components/shared/form-dialog';
 import { NativeSelect } from '@/components/shared/native-select';
 import { PageHeader } from '@/components/shared/page-header';
@@ -34,7 +34,9 @@ const positive = (v: string) => DECIMAL.test(v) && Number(v) > 0;
 export default function NewVoucher() {
     const navigate = useNavigate();
     const issuers = useApi<Issuer[]>('api/v1/issuers');
-    const [kind, setKind] = useState<Kind>('credit-notes');
+    const [search, setSearch] = useSearchParams();
+    const requested = search.get('type') ?? '';
+    const kind: Kind = requested in TITLES ? requested as Kind : 'credit-notes';
     const [issuerId, setIssuerId] = useState('');
     const points = useApi<EmissionPoint[]>(issuerId ? `api/v1/issuers/${encodeURIComponent(issuerId)}/emission-points` : null);
     const [pointId, setPointId] = useState('');
@@ -56,6 +58,7 @@ export default function NewVoucher() {
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const attempt = useRef<{ body: string; key: string } | null>(null);
+    useEffect(() => { setError(null); }, [kind]);
 
     const activePoints = (points.data ?? []).filter((p) => p.active);
     useEffect(() => { if (!issuerId && issuers.data?.length === 1) setIssuerId(issuers.data[0].id); }, [issuers.data, issuerId]);
@@ -140,7 +143,7 @@ export default function NewVoucher() {
                 {issuers.data?.length === 0 ? <Alert>{tr('Registre un emisor en Emisores antes de emitir.')}</Alert> : <div className="grid gap-4">
                     <Card>
                         <CardContent className="grid gap-3 md:grid-cols-3">
-                            <Field label={tr('Tipo')}><NativeSelect value={kind} onChange={(e) => { setKind(e.target.value as Kind); setError(null); }}>{Object.entries(TITLES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</NativeSelect></Field>
+                            <Field label={tr('Tipo')}><NativeSelect value={kind} onChange={(e) => { setSearch({ type: e.target.value }, { replace: true }); }}>{Object.entries(TITLES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</NativeSelect></Field>
                             <Field label={tr('Emisor')}><NativeSelect value={issuerId} onChange={(e) => { setIssuerId(e.target.value); setPointId(''); }}><option value="">{tr('Selecciona…')}</option>{(issuers.data ?? []).map((i) => <option key={i.id} value={i.id}>{i.taxId} · {i.legalName}</option>)}</NativeSelect></Field>
                             <Field label={tr('Punto de emisión')}><NativeSelect value={pointId} onChange={(e) => setPointId(e.target.value)}><option value="">{tr('Selecciona…')}</option>{activePoints.map((p) => <option key={p.id} value={p.id}>{p.establishmentCode}-{p.code}</option>)}</NativeSelect></Field>
                         </CardContent>

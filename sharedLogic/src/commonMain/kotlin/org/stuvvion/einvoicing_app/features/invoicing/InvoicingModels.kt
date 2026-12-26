@@ -92,7 +92,7 @@ data class CreateIssuerRequest(
 )
 
 @Serializable data class CreateEstablishmentRequest(val code: String, val address: String)
-@Serializable data class CreateEmissionPointRequest(val code: String)
+@Serializable data class CreateEmissionPointRequest(val code: String? = null)
 @Serializable data class IdResponse(val id: String)
 
 /** Fila del listado de comprobantes (`GET /documents/search`). */
@@ -220,7 +220,7 @@ data class CatalogItem(val id: String, val code: String, val name: String, val k
 @Serializable data class CatalogPage(val items: List<CatalogItem>, val total: Long)
 
 @Serializable
-data class CatalogRequest(val code: String, val name: String, val kind: String = "PRODUCT", @Serializable(with = DecimalAsNumber::class) val unitPrice: String = "0", val vatRate: String = "FIFTEEN")
+data class CatalogRequest(val code: String, val name: String, val kind: String = "PRODUCT", @Serializable(with = DecimalAsNumber::class) val unitPrice: String = "0", val vatRate: String = "FIFTEEN", val companyName: String? = null)
 
 @Serializable
 data class ContingencyStatus(

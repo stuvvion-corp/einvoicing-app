@@ -57,13 +57,20 @@ export async function signOutEverywhere(): Promise<void> {
   session.signOut();
 }
 
-/** Nombre de la organización del cliente (Management `GET /api/v1/tenant/me`); null si no se puede leer. */
-export async function organizationName(): Promise<string | null> {
+export type TenantProfile = { email?: string; displayName?: string; organizationName?: string };
+
+/** Perfil del cliente en Management (`GET /api/v1/tenant/me`); null si no se puede leer. */
+export async function tenantProfile(): Promise<TenantProfile | null> {
   let access: string | undefined;
   try { access = JSON.parse(sessionStorage.getItem(TOKENS_KEY) ?? 'null')?.accessToken; } catch { return null; }
   if (!BASE || !access) return null;
   try {
     const res = await fetch(`${BASE}/api/v1/tenant/me`, { headers: { Authorization: `Bearer ${access}` } });
-    return res.ok ? ((await res.json()) as { organizationName?: string }).organizationName ?? null : null;
+    return res.ok ? ((await res.json()) as TenantProfile) : null;
   } catch { return null; }
+}
+
+/** Nombre de la organización del cliente; null si no se puede leer. */
+export async function organizationName(): Promise<string | null> {
+  return (await tenantProfile())?.organizationName ?? null;
 }

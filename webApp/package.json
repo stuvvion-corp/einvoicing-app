@@ -4,10 +4,11 @@
   "description": "Web application that uses Kotlin Multiplatform Library",
   "type": "module",
   "scripts": {
-    "build": "tsc && vite build",
-    "start": "vite",
-    "build:qa": "tsc && vite build --mode qa",
-    "start:qa": "vite --mode qa"
+    "build": "npm run zip:extension && tsc && vite build",
+    "start": "npm run zip:extension && vite",
+    "build:qa": "npm run zip:extension && tsc && vite build --mode qa",
+    "start:qa": "npm run zip:extension && vite --mode qa",
+    "zip:extension": "node scripts/zip-extension.mjs"
   },
   "dependencies": {
     "@fontsource-variable/outfit": "^5.3.0",
