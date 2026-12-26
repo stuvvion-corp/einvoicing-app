@@ -15,3 +15,7 @@ expect fun rememberFilePicker(extensions: List<String>, onPicked: (PickedFile) -
 /** Muestra un texto (HTML o XML) con el visor del sistema, desde donde se imprime, guarda o comparte. Parámetros: nombre del archivo y contenido. */
 @Composable
 expect fun rememberDocumentViewer(): (name: String, content: String) -> Unit
+
+/** Guarda un archivo binario (el RIDE en PDF) donde elija la persona. */
+@Composable
+expect fun rememberFileSaver(): (name: String, bytes: ByteArray) -> Unit

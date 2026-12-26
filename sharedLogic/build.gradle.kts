@@ -6,6 +6,21 @@ plugins {
     alias(libs.plugins.kotlinSerialization)
 }
 
+// La consulta al SRI es la misma en la extensión y en las apps: el script se toma de extension/sri.js al compilar.
+val sriScript = tasks.register("sriScript") {
+    val source = rootProject.file("extension/sri.js")
+    val output = layout.buildDirectory.dir("generated/sri/kotlin")
+    inputs.file(source)
+    outputs.dir(output)
+    doLast {
+        val script = source.readText().replace("$", "\${'$'}")
+        val quotes = "\"\"\""
+        output.get().file("SriScript.kt").asFile.writeText(
+            "package org.stuvvion.einvoicing_app.features.sri\n\ninternal val SRI_SCRIPT = $quotes$script$quotes\n",
+        )
+    }
+}
+
 kotlin {
     // El framework que usa Xcode lo genera sharedUI.
     iosArm64()
@@ -36,6 +51,9 @@ kotlin {
         }
     }
     sourceSets {
+        commonMain {
+            kotlin.srcDir(sriScript)
+        }
         commonMain.dependencies {
             implementation(libs.kotlinx.coroutines.core)
             implementation(libs.kotlinx.serialization.json)

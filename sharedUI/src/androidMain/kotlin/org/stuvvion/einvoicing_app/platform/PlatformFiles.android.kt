@@ -40,6 +40,17 @@ actual fun rememberFilePicker(extensions: List<String>, onPicked: (PickedFile) -
 private fun Context.displayName(uri: Uri): String =
     contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } ?: "archivo"
 
+@Composable
+actual fun rememberFileSaver(): (name: String, bytes: ByteArray) -> Unit {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var pending by remember { mutableStateOf(ByteArray(0)) }
+    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
+        if (uri != null) scope.launch(Dispatchers.IO) { context.contentResolver.openOutputStream(uri)?.use { it.write(pending) } }
+    }
+    return { name, bytes -> pending = bytes; save.launch(name) }
+}
+
 /** El HTML abre la impresión de Android (también guarda como PDF); lo demás se guarda donde la persona elija. */
 @Composable
 actual fun rememberDocumentViewer(): (name: String, content: String) -> Unit {

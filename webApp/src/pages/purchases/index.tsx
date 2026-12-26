@@ -1,4 +1,5 @@
-import { Trash2 } from 'lucide-react';
+import type { ColumnDef } from '@tanstack/react-table';
+import { Braces, FileCode, FileDown, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
 import { Field } from '@/components/shared/form-dialog';
@@ -6,14 +7,16 @@ import { useIssuerMonth } from '@/components/shared/issuer-month';
 import { NativeSelect } from '@/components/shared/native-select';
 import { PageHeader } from '@/components/shared/page-header';
 import { QueryState } from '@/components/shared/query-state';
+import { DataTable } from '@/components/table/datatable';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { useApi } from '@/hooks/use-api';
+import { useSriConsult } from '@/hooks/use-sri-consult';
 import { api, errorMessage } from '@/lib/api';
 import { date, money } from '@/lib/format';
-import { DOCUMENT_TYPES } from '@/lib/invoicing';
+import { DOCUMENT_TYPES, downloadBinary } from '@/lib/invoicing';
 import { tr } from '@/i18n/tr';
 
 type Received = { id: string; accessKey: string; type: string; supplierId: string; supplierName: string; number: string; issueDate: string; total: number; supportCode: string };
@@ -62,13 +65,27 @@ export default function Purchases() {
         return true;
     };
 
-    const fromKeys = () => { if (importKeys(byKeys(keys))) setKeys(''); };
-
     const fromFiles = async (files: File[]) => {
         const xml = files.filter((f) => !f.name.toLowerCase().endsWith('.txt'));
         const reports = await Promise.all(files.filter((f) => !xml.includes(f)).map((f) => f.text()));
         const items = [...xml.map((f) => ({ label: f.name, body: async () => ({ xml: await f.text() }) })), ...(reports.length ? byKeys(reports.join('\n')) : [])];
         if (xml.length) { setError(null); await importAll(items); } else importKeys(items as ReturnType<typeof byKeys>);
+    };
+
+    const ruc = filter.issuers.data?.find((i) => i.id === filter.issuerId)?.taxId;
+    const sri = useSriConsult((found) => {
+        if (!found.length) setLog([tr('El SRI no tiene comprobantes recibidos en ese mes.')]);
+        else importKeys(byKeys(found.join('\n')));
+    }, setError);
+    /** Con una clave de acceso escrita trae ese comprobante; sin ella consulta en el SRI los del mes. */
+    const consult = () => {
+        if (keys.trim()) { if (importKeys(byKeys(keys))) setKeys(''); return; }
+        if (!ruc || !filter.month) return;
+        if (!sri.installed) { setError(tr('Para consultar todo el mes instala la extensión «STUVVION · Consultar SRI» y recarga la página, o usa las apps de escritorio o móvil.')); return; }
+        setError(null);
+        setLog([]);
+        const [year, month] = filter.month.split('-').map(Number);
+        sri.consult(ruc, year, month);
     };
 
     const change = async (id: string, supportCode: string) => {
@@ -77,44 +94,61 @@ export default function Purchases() {
         catch (e) { setError(errorMessage(e)); }
     };
 
+    const download = async (r: Received, path: string, extension: string, type: string) => {
+        setError(null);
+        try { await downloadBinary(`api/v1/purchases/${r.id}/${path}`, `${r.accessKey}.${extension}`, type); }
+        catch (e) { setError(errorMessage(e)); }
+    };
+
+    const columns: ColumnDef<Received>[] = [
+        { header: tr('Proveedor'), cell: ({ row: { original: r } }) => <div className="grid min-w-52 whitespace-normal"><span className="font-medium">{r.supplierName}</span><span className="text-muted-foreground">{r.supplierId}</span></div> },
+        { header: tr('Comprobante'), cell: ({ row: { original: r } }) => <div className="grid whitespace-nowrap"><span>{DOCUMENT_TYPES[r.type] ?? r.type} {r.number}</span><span className="text-muted-foreground">{date(r.issueDate)}</span></div> },
+        { header: tr('Total'), cell: ({ row: { original: r } }) => money(r.total), meta: { className: 'text-right' } },
+        {
+            header: tr('Sustento'),
+            cell: ({ row: { original: r } }) => r.type !== '07' && <NativeSelect className="w-40" aria-label={tr('Sustento')} value={r.supportCode} onChange={(e) => void change(r.id, e.target.value)}>
+                {Object.entries(SUPPORT).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            </NativeSelect>,
+        },
+        {
+            id: 'actions', header: tr('Descargar'), meta: { className: 'text-right' },
+            cell: ({ row: { original: r } }) => (
+                <div className="flex justify-end gap-1">
+                    <Button size="sm" variant="outline" onClick={() => void download(r, 'xml', 'xml', 'application/xml')}><FileCode />XML</Button>
+                    <Button size="sm" variant="outline" onClick={() => void download(r, 'ride.pdf', 'pdf', 'application/pdf')}><FileDown />RIDE/PDF</Button>
+                    <Button size="sm" variant="outline" onClick={() => void download(r, 'json', 'json', 'application/json')}><Braces />JSON</Button>
+                    <Button size="icon" variant="ghost" aria-label={tr('Eliminar')} onClick={() => setRemoving(r)}><Trash2 /></Button>
+                </div>
+            ),
+        },
+    ];
+
     return (
         <>
-            <PageHeader title={tr('Compras recibidas')} description={tr('En SRI en línea consulta tus comprobantes recibidos, descarga el reporte y súbelo aquí: traemos cada comprobante. También puedes subir XML o pegar claves de acceso.')} />
-            <Card><CardContent className="grid gap-3 md:grid-cols-2">
-                {filter.fields}
-                <Field label={tr('Reporte del SRI (.txt) o archivos XML')}><Input type="file" accept=".xml,.txt,text/xml,application/xml,text/plain" multiple disabled={busy || !filter.issuerId}
-                    onChange={(e) => {
-                        const files = [...(e.target.files ?? [])];
-                        e.target.value = '';
-                        void fromFiles(files);
-                    }} /></Field>
-                <Field label={tr('Claves de acceso')}>
-                    <div className="flex gap-2">
-                        <textarea className="min-h-9 w-full rounded-md border bg-background px-3 py-2 text-sm" rows={1} value={keys} onChange={(e) => setKeys(e.target.value)} />
-                        <Button disabled={busy || !filter.issuerId || !keys.trim()} onClick={fromKeys}>{busy ? tr('Importando…') : tr('Traer del SRI')}</Button>
+            <PageHeader title={tr('Compras recibidas')} description={tr('Consulta en el SRI los comprobantes del mes, escribe una clave de acceso o sube el reporte .txt o los XML.')} />
+            <Card><CardContent className="grid gap-3">
+                <div className="grid gap-3 md:grid-cols-3">
+                    {filter.fields}
+                    <Field label={tr('Reporte del SRI (.txt) o archivos XML')}><Input type="file" accept=".xml,.txt,text/xml,application/xml,text/plain" multiple disabled={busy || !filter.issuerId}
+                        onChange={(e) => {
+                            const files = [...(e.target.files ?? [])];
+                            e.target.value = '';
+                            void fromFiles(files);
+                        }} /></Field>
+                </div>
+                <form className="flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); consult(); }}>
+                    <div className="grow">
+                        <Field label={tr('Clave de acceso')}><Input value={keys} inputMode="numeric" placeholder={tr('Vacía: consulta todo el mes en el SRI')} onChange={(e) => setKeys(e.target.value)} /></Field>
                     </div>
-                </Field>
+                    <Button type="submit" disabled={busy || sri.consulting || !filter.issuerId || (!keys.trim() && !filter.month)}>
+                        {sri.consulting ? tr('Consultando en el SRI…') : busy ? tr('Importando…') : tr('Consultar')}
+                    </Button>
+                </form>
             </CardContent></Card>
             {error && <Alert variant="destructive">{error}</Alert>}
             {log.length > 0 && <Alert><ul className="max-h-40 overflow-y-auto">{log.map((l, i) => <li key={i}>{l}</li>)}</ul></Alert>}
             {filter.query && <QueryState loading={list.loading && !list.data} error={list.error} onRetry={list.reload}>
-                <Card><CardContent className="divide-y">
-                    {list.data?.length === 0 && <p className="py-2 text-sm text-muted-foreground">{tr('No hay comprobantes recibidos este mes.')}</p>}
-                    {(list.data ?? []).map((r) => (
-                        <div key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
-                            <div className="grid">
-                                <span className="font-medium">{r.supplierName}</span>
-                                <span className="text-muted-foreground">{DOCUMENT_TYPES[r.type] ?? r.type} {r.number} · {date(r.issueDate)} · {money(r.total)}</span>
-                            </div>
-                            <div className="flex items-center gap-2">
-                                {r.type !== '07' && <NativeSelect aria-label={tr('Sustento')} value={r.supportCode} onChange={(e) => void change(r.id, e.target.value)}>
-                                    {Object.entries(SUPPORT).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                                </NativeSelect>}
-                                <Button size="icon" variant="ghost" aria-label={tr('Eliminar')} onClick={() => setRemoving(r)}><Trash2 /></Button>
-                            </div>
-                        </div>
-                    ))}
-                </CardContent></Card>
+                <DataTable columns={columns} data={list.data ?? []} emptyState={tr('No hay comprobantes recibidos este mes.')} />
             </QueryState>}
             <ConfirmDialog open={!!removing} onOpenChange={(o) => { if (!o) setRemoving(null); }} title={tr('Quitar comprobante')}
                 description={tr('{n} dejará de contar en los reportes. Puedes volver a importarlo.', { n: removing?.number ?? '' })} confirmLabel={tr('Quitar')} destructive
