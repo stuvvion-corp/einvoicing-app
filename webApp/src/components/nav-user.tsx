@@ -1,5 +1,4 @@
 import { ChevronsUpDown, LogOut, Moon, Settings, Sun } from 'lucide-react';
-import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -10,7 +9,8 @@ import { useAppearance } from '@/hooks/use-appearance';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { usePermissions } from '@/hooks/use-permissions';
 import { useSession } from '@/hooks/use-session';
-import { signOutEverywhere, tenantProfile, type TenantProfile } from '@/lib/sso';
+import { useManagement, type TenantProfile } from '@/lib/management';
+import { signOutEverywhere } from '@/lib/sso';
 import { tr } from '@/i18n/tr';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -45,9 +45,7 @@ export function NavUser() {
     const { state } = useSidebar();
     const isMobile = useIsMobile();
     const { theme, toggle } = useAppearance();
-    const [profile, setProfile] = useState<TenantProfile | null>(null);
-    const signedIn = snap?.status === 'SIGNED_IN';
-    useEffect(() => { if (signedIn) void tenantProfile().then(setProfile); }, [signedIn]);
+    const { data: profile } = useManagement<TenantProfile>('/api/v1/tenant/me');
     const name = profile?.displayName || profile?.email?.split('@')[0] || resolveDisplayName(snap) || tr('Usuario');
     const roleLabels = owner ? [tr('Administrador')] : [tr('Operador')];
     return (
@@ -76,7 +74,7 @@ export function NavUser() {
                             </DropdownMenuLabel>
                         </DropdownMenuGroup>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem asChild><Link to="/settings/appearance"><Settings />{tr('Ajustes')}</Link></DropdownMenuItem>
+                        <DropdownMenuItem asChild><Link to="/settings/general"><Settings />{tr('Ajustes')}</Link></DropdownMenuItem>
                         <DropdownMenuItem onClick={toggle}>{theme === 'dark' ? <Sun /> : <Moon />}{theme === 'dark' ? tr('Tema claro') : tr('Tema oscuro')}</DropdownMenuItem>
                         <DropdownMenuItem onClick={() => void signOutEverywhere()}><LogOut />{tr('Cerrar sesión')}</DropdownMenuItem>
                     </DropdownMenuContent>
