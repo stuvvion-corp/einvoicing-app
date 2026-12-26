@@ -101,13 +101,12 @@ export default function Purchases() {
     };
 
     const columns: ColumnDef<Received>[] = [
-        { header: tr('Proveedor'), cell: ({ row: { original: r } }) => <div className="grid min-w-60"><span className="font-medium">{r.supplierName}</span><span className="text-muted-foreground">{r.supplierId}</span></div> },
-        { header: tr('Comprobante'), cell: ({ row: { original: r } }) => <div className="grid"><span>{DOCUMENT_TYPES[r.type] ?? r.type}</span><span className="text-muted-foreground">{r.number}</span></div> },
-        { header: tr('Fecha'), cell: ({ row: { original: r } }) => date(r.issueDate) },
+        { header: tr('Proveedor'), cell: ({ row: { original: r } }) => <div className="grid min-w-52 whitespace-normal"><span className="font-medium">{r.supplierName}</span><span className="text-muted-foreground">{r.supplierId}</span></div> },
+        { header: tr('Comprobante'), cell: ({ row: { original: r } }) => <div className="grid whitespace-nowrap"><span>{DOCUMENT_TYPES[r.type] ?? r.type} {r.number}</span><span className="text-muted-foreground">{date(r.issueDate)}</span></div> },
         { header: tr('Total'), cell: ({ row: { original: r } }) => money(r.total), meta: { className: 'text-right' } },
         {
             header: tr('Sustento'),
-            cell: ({ row: { original: r } }) => r.type !== '07' && <NativeSelect aria-label={tr('Sustento')} value={r.supportCode} onChange={(e) => void change(r.id, e.target.value)}>
+            cell: ({ row: { original: r } }) => r.type !== '07' && <NativeSelect className="w-40" aria-label={tr('Sustento')} value={r.supportCode} onChange={(e) => void change(r.id, e.target.value)}>
                 {Object.entries(SUPPORT).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </NativeSelect>,
         },
