@@ -11,6 +11,8 @@ La misma carpeta sirve para todos los navegadores.
 | Firefox 128+ | `about:debugging` → **Este Firefox** → **Cargar complemento temporal** y elegir `manifest.json`. Se quita al cerrar; para dejarlo fijo hay que firmarlo en addons.mozilla.org. |
 | Safari | No se carga directo: se convierte con `xcrun safari-web-extension-converter` en un Mac y se distribuye como app (no probado). |
 
+`npm run zip:extension -w webApp` genera `consultar-sri-tienda.zip` (para las tiendas) además del ZIP de instalación manual. La política de privacidad que piden las tiendas está en `https://e-invoice.stuvvion.com/privacidad-extension.html`. Tras publicar, poner el enlace en `STORES` de `webApp/src/pages/purchases/extension-dialog.tsx`.
+
 Para que las personas la instalen con un clic hay que publicarla en Chrome Web Store (sirve para Brave y Opera), Edge Add-ons y addons.mozilla.org.
 
 Después, pulsar el icono de la extensión y guardar el RUC y la clave del SRI (una sola vez).

@@ -1,3 +1,4 @@
+import { LANGUAGES } from '@/components/language-switcher';
 import { NativeSelect } from '@/components/shared/native-select';
 import { PageHeader } from '@/components/shared/page-header';
 import { QueryState } from '@/components/shared/query-state';
@@ -18,9 +19,7 @@ export default function General() {
                         <Row label={tr('Identificador')} value={me.data?.organizationSlug} />
                         <Row label={tr('Idioma')} value={(
                             <NativeSelect value={storedLanguage()} onChange={(e) => setLanguage(e.target.value as Language)} aria-label={tr('Idioma')}>
-                                <option value="auto">{tr('El del navegador')}</option>
-                                <option value="es">Español</option>
-                                <option value="en">English</option>
+                                {LANGUAGES.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
                             </NativeSelect>
                         )} />
                     </CardContent>

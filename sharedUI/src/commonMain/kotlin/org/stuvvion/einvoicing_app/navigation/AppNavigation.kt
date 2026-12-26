@@ -24,11 +24,13 @@ import org.stuvvion.einvoicing_app.features.invoicing.WithholdingScreen
 import org.stuvvion.einvoicing_app.features.settings.SettingsScreen
 import org.stuvvion.einvoicing_app.ui.AppIcons
 
-enum class Route(val title: String, val icon: ImageVector) {
-    Home(tr("Inicio", "Home"), AppIcons.Home), NewInvoice(tr("Facturar", "Invoice"), AppIcons.NewInvoice), Documents(tr("Comprobantes", "Documents"), AppIcons.Documents),
-    Purchases(tr("Compras recibidas", "Received"), AppIcons.Purchases),
-    Contacts(tr("Contactos", "Contacts"), AppIcons.Contacts), Catalog(tr("Catálogo", "Catalog"), AppIcons.Catalog), Issuers(tr("Emisores", "Issuers"), AppIcons.Issuers),
-    Settings(tr("Ajustes", "Settings"), AppIcons.Settings),
+enum class Route(private val es: String, private val en: String, val icon: ImageVector) {
+    Home("Inicio", "Home", AppIcons.Home), NewInvoice("Facturar", "Invoice", AppIcons.NewInvoice), Documents("Comprobantes", "Documents", AppIcons.Documents),
+    Purchases("Compras recibidas", "Received", AppIcons.Purchases),
+    Contacts("Contactos", "Contacts", AppIcons.Contacts), Catalog("Catálogo", "Catalog", AppIcons.Catalog), Issuers("Emisores", "Issuers", AppIcons.Issuers),
+    Settings("Ajustes", "Settings", AppIcons.Settings);
+
+    val title: String get() = tr(es, en)
 }
 
 private val PRIMARY = setOf(Route.Home.name, Route.NewInvoice.name, Route.Documents.name)
@@ -38,7 +40,7 @@ private val PRIMARY = setOf(Route.Home.name, Route.NewInvoice.name, Route.Docume
  * se muestran solo a OWNER, y el backend las vuelve a autorizar.
  */
 @Composable
-fun AppNavigation(user: SessionUser, container: AppContainer, appearance: String, onAppearance: (String) -> Unit, onSignOut: () -> Unit) {
+fun AppNavigation(user: SessionUser, container: AppContainer, appearance: String, onAppearance: (String) -> Unit, language: String, onLanguage: (String) -> Unit, onSignOut: () -> Unit) {
     val isOwner = user.organizationRole == "OWNER"
     var route by remember { mutableStateOf<Route?>(Route.Home) } // null = pantalla tr("Más", "More")
     var document by remember { mutableStateOf<String?>(null) }
@@ -69,7 +71,7 @@ fun AppNavigation(user: SessionUser, container: AppContainer, appearance: String
             Route.Contacts -> ContactsScreen(container)
             Route.Catalog -> CatalogScreen(container)
             Route.Issuers -> IssuersScreen(container, isOwner)
-            Route.Settings -> SettingsScreen(user, appearance, onAppearance, onSignOut)
+            Route.Settings -> SettingsScreen(user, appearance, onAppearance, language, onLanguage, onSignOut)
         }
     }
 }

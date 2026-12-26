@@ -14,7 +14,7 @@ import { Input } from '@/components/ui/input';
 import { useApi } from '@/hooks/use-api';
 import { api, errorMessage } from '@/lib/api';
 import { dateTime, money, newIdempotencyKey } from '@/lib/format';
-import { FREQUENCIES, invoiceJson, BUYER_ID_TYPES, CONSUMER_FINAL, DECIMAL, PAYMENT_METHODS, VAT_RATES, ecuadorToday, inDays, previewTotals } from '@/lib/invoicing';
+import { FREQUENCIES, invoiceJson, idTypeFor, BUYER_ID_TYPES, CONSUMER_FINAL, DECIMAL, PAYMENT_METHODS, VAT_RATES, ecuadorToday, inDays, previewTotals } from '@/lib/invoicing';
 import type { CatalogItem, Contact, EmissionPoint, EmitInvoiceRequest, FiscalDocument, InvoiceLine, Issuer, Page } from '@/lib/invoicing-types';
 import { tr } from '@/i18n/tr';
 
@@ -37,6 +37,8 @@ export default function NewInvoice() {
     const points = useApi<EmissionPoint[]>(issuerId ? `api/v1/issuers/${encodeURIComponent(issuerId)}/emission-points` : null);
     const [pointId, setPointId] = useState('');
     const [buyer, setBuyer] = useState({ idType: '05', id: '', name: '', email: '', address: '' });
+    const autofilled = useRef(false);
+    const pickedId = useRef('');
     const [lines, setLines] = useState<InvoiceLine[]>([blankLine()]);
     const [method, setMethod] = useState('01');
     const [plate, setPlate] = useState('');
@@ -145,8 +147,13 @@ export default function NewInvoice() {
                         <CardHeader className="flex flex-row items-center justify-between"><CardTitle className="text-sm">{tr('Cliente')}</CardTitle><Button size="sm" variant="outline" onClick={() => setPicker('contacts')}>{tr('Desde contactos')}</Button></CardHeader>
                         <CardContent className="grid gap-3 md:grid-cols-2">
                             <Field label={tr('Tipo de identificación')}><NativeSelect value={buyer.idType} onChange={(e) => setIdType(e.target.value)}>{Object.entries(BUYER_ID_TYPES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</NativeSelect></Field>
-                            <Field label={tr('Identificación')}><Input value={buyer.id} readOnly={consumerFinal} maxLength={20} onChange={(e) => setBuyer({ ...buyer, id: e.target.value.trim() })} /></Field>
-                            {(buyer.idType === '04' || buyer.idType === '05') && <div className="empty:hidden md:col-span-2 md:order-last"><TaxpayerLookup identification={buyer.id} onFound={(t) => setBuyer((b) => ({ ...b, name: t.legalName, address: t.address ?? b.address }))} /></div>}
+                            <Field label={tr('Cédula o RUC')}><Input value={buyer.id} readOnly={consumerFinal} maxLength={20} autoFocus onChange={(e) => { const id = e.target.value.trim(); setBuyer((b) => ({ ...b, id, idType: idTypeFor(id, b.idType) })); }} /></Field>
+                            {(buyer.idType === '04' || buyer.idType === '05') && <div className="empty:hidden md:col-span-2 md:order-last"><TaxpayerLookup identification={buyer.id} savedFirst
+                                onChange={() => {
+                                    // Otra identificación: no se arrastran los datos autocompletados de la anterior.
+                                    if (autofilled.current && buyer.id !== pickedId.current) { autofilled.current = false; setBuyer((b) => ({ ...b, name: '', email: '', address: '' })); }
+                                }}
+                                onFound={(t) => { autofilled.current = true; setBuyer((b) => ({ ...b, name: t.legalName, address: t.address ?? '', email: t.email ?? b.email })); }} /></div>}
                             <Field label={tr('Razón social / nombres')}><Input value={buyer.name} maxLength={300} onChange={(e) => setBuyer({ ...buyer, name: e.target.value })} /></Field>
                             <Field label={tr('Correo (opcional)')}><Input type="email" value={buyer.email} maxLength={300} onChange={(e) => setBuyer({ ...buyer, email: e.target.value.trim() })} /></Field>
                             <div className="md:col-span-2"><Field label={tr('Dirección (opcional)')}><Input value={buyer.address} maxLength={300} onChange={(e) => setBuyer({ ...buyer, address: e.target.value })} /></Field></div>
@@ -231,6 +238,7 @@ export default function NewInvoice() {
             </FormDialog>}
             <DraftsDialog open={showDrafts} onClose={() => setShowDrafts(false)} onPick={(id) => { setShowDrafts(false); void openDraft(id); }} onDeleted={(id) => { if (id === draftId) { setDraftId(''); setParams({}, { replace: true }); } }} />
             <ContactPicker open={picker === 'contacts'} onClose={() => setPicker(null)} onPick={(c) => {
+                autofilled.current = true; pickedId.current = c.identification;
                 setBuyer({ idType: c.idType, id: c.identification, name: c.legalName, email: c.email ?? '', address: c.address ?? '' }); setPicker(null);
             }} />
             <CatalogPicker open={picker === 'catalog'} onClose={() => setPicker(null)} onPick={(item) => {

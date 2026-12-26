@@ -21,7 +21,7 @@ import org.stuvvion.einvoicing_app.ui.SectionTitle
 
 /** Ajustes: identidad (Management), apariencia y cierre de sesión. La cuenta se administra en Management. */
 @Composable
-fun SettingsScreen(user: SessionUser, appearance: String, onAppearance: (String) -> Unit, onSignOut: () -> Unit) {
+fun SettingsScreen(user: SessionUser, appearance: String, onAppearance: (String) -> Unit, language: String, onLanguage: (String) -> Unit, onSignOut: () -> Unit) {
     Screen(tr("Ajustes", "Settings"), tr("Cuenta y preferencias", "Account and preferences")) {
         SectionTitle(tr("Cuenta", "Account"))
         GlassCard(Modifier.fillMaxWidth()) {
@@ -34,6 +34,12 @@ fun SettingsScreen(user: SessionUser, appearance: String, onAppearance: (String)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("system" to tr("Sistema", "System"), "light" to tr("Claro", "Light"), "dark" to tr("Oscuro", "Dark")).forEach { (v, label) ->
                 if (appearance == v) Button(onClick = { onAppearance(v) }) { Text(label) } else OutlinedButton(onClick = { onAppearance(v) }) { Text(label) }
+            }
+        }
+        SectionTitle(tr("Idioma", "Language"))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("auto" to tr("Del equipo", "Device"), "es" to "Español", "en" to "English").forEach { (v, label) ->
+                if (language == v) Button(onClick = { onLanguage(v) }) { Text(label) } else OutlinedButton(onClick = { onLanguage(v) }) { Text(label) }
             }
         }
         SectionTitle(tr("Sesión", "Session"))

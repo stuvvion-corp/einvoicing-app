@@ -24,7 +24,7 @@ sealed class ApiError {
     abstract val message: String
 
     data class Network(override val message: String) : ApiError()
-    data object Timeout : ApiError() { override val message: String = tr("Tiempo de espera agotado", "Timed out") }
+    data object Timeout : ApiError() { override val message: String get() = tr("Tiempo de espera agotado", "Timed out") }
     data class Unauthorized(override val message: String) : ApiError()
     data class Forbidden(override val message: String) : ApiError()
     data class NotFound(override val message: String) : ApiError()

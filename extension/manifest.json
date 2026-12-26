@@ -3,6 +3,7 @@
     "name": "STUVVION · Consultar SRI",
     "version": "1.0.0",
     "description": "Trae a STUVVION e-Invoice los comprobantes recibidos, desde tu propia sesión de SRI en línea.",
+    "icons": { "16": "icon16.png", "48": "icon48.png", "128": "icon128.png" },
     "permissions": ["storage"],
     "background": { "service_worker": "background.js", "scripts": ["background.js"] },
     "browser_specific_settings": {

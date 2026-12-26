@@ -559,4 +559,10 @@ export const en = {
   'Enviar invitación': 'Send invitation',
   'Invitación enviada': 'Invitation sent',
   'Cuenta': 'Account',
+  'El archivo admite hasta 2 MB.': 'Files can be up to 2 MB.',
+  'Importar Excel': 'Import Excel',
+  '1. Descarga la plantilla. 2. Llénala en Excel. 3. Súbela aquí.': '1. Download the template. 2. Fill it in Excel. 3. Upload it here.',
+  'Importar catálogo': 'Import catalog',
+  'Cédula o RUC': 'National ID or RUC',
+  'Agregar a {n}': 'Add to {n}',
 } as const;

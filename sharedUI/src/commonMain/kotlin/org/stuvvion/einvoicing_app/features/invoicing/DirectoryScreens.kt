@@ -41,8 +41,8 @@ import org.stuvvion.einvoicing_app.ui.errorOrNull
 import org.stuvvion.einvoicing_app.ui.money
 import org.stuvvion.einvoicing_app.ui.rememberLoader
 
-private val CONTACT_KINDS = linkedMapOf("CUSTOMER" to tr("Cliente", "Customer"), "SUPPLIER" to tr("Proveedor", "Supplier"), "BOTH" to tr("Cliente y proveedor", "Customer and supplier"))
-private val ITEM_KINDS = linkedMapOf("PRODUCT" to tr("Producto", "Product"), "SERVICE" to tr("Servicio", "Service"))
+private val CONTACT_KINDS get() = linkedMapOf("CUSTOMER" to tr("Cliente", "Customer"), "SUPPLIER" to tr("Proveedor", "Supplier"), "BOTH" to tr("Cliente y proveedor", "Customer and supplier"))
+private val ITEM_KINDS get() = linkedMapOf("PRODUCT" to tr("Producto", "Product"), "SERVICE" to tr("Servicio", "Service"))
 private val CODE3 = Regex("""\d{3}""")
 
 /** Contactos (`/contacts`): búsqueda, alta, edición y baja. */
@@ -63,6 +63,7 @@ fun ContactsScreen(container: AppContainer) {
             Button(onClick = { query = q.trim().ifBlank { null }; offset = 0 }) { Text(tr("Buscar", "Search")) }
             OutlinedButton(onClick = { creating = true }) { Text(tr("Nuevo contacto", "New contact")) }
         }
+        ImportButtons(container, "contacts", onImported = { page.reload() })
     }) {
         val data = page.data
         StateBox(page.loading, page.error, empty = data?.items?.isEmpty() == true, onRetry = { page.reload() }) {
@@ -77,7 +78,7 @@ fun ContactsScreen(container: AppContainer) {
 
     if (creating || editing != null) {
         val c = editing
-        ContactForm(c, onDismiss = { creating = false; editing = null }, onDelete = c?.let { { deleting = it; editing = null } }) { r ->
+        ContactForm(container, c, onDismiss = { creating = false; editing = null }, onDelete = c?.let { { deleting = it; editing = null } }) { r ->
             (if (c == null) api.createContact(r).errorOrNull() else api.updateContact(c.id, r).errorOrNull()).also { if (it == null) page.reload() }
         }
     }
@@ -89,7 +90,7 @@ fun ContactsScreen(container: AppContainer) {
 }
 
 @Composable
-private fun ContactForm(c: Contact?, onDismiss: () -> Unit, onDelete: (() -> Unit)?, save: suspend (ContactRequest) -> String?) {
+private fun ContactForm(container: AppContainer, c: Contact?, onDismiss: () -> Unit, onDelete: (() -> Unit)?, save: suspend (ContactRequest) -> String?) {
     var kind by remember { mutableStateOf(c?.kind ?: "CUSTOMER") }
     var idType by remember { mutableStateOf(c?.idType ?: "05") }
     var identification by remember { mutableStateOf(c?.identification.orEmpty()) }
@@ -105,7 +106,10 @@ private fun ContactForm(c: Contact?, onDismiss: () -> Unit, onDelete: (() -> Uni
     }) {
         Picker(tr("Tipo de contacto", "Contact type"), CONTACT_KINDS.keys.toList(), kind, { CONTACT_KINDS.getValue(it) }, { kind = it ?: "CUSTOMER" })
         Picker(tr("Tipo de identificación", "ID type"), BuyerIdTypes.LABELS.keys.toList(), idType, { BuyerIdTypes.LABELS.getValue(it) }, { idType = it ?: "05" })
-        OutlinedTextField(identification, { identification = it.trim() }, label = { Text(tr("Identificación", "ID number")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(identification, { identification = it.trim(); idType = idTypeFor(identification, idType) }, label = { Text(tr("Cédula o RUC", "National ID or RUC")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        TaxpayerAutofill(container, identification, skip = c?.identification) { t ->
+            legalName = t.legalName; tradeName = t.tradeName ?: tradeName; address = t.address ?: address
+        }
         OutlinedTextField(legalName, { legalName = it }, label = { Text(tr("Razón social", "Legal name")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(tradeName, { tradeName = it }, label = { Text(tr("Nombre comercial", "Trade name")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(email, { email = it.trim() }, label = { Text(tr("Correo", "Email")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -133,6 +137,7 @@ fun CatalogScreen(container: AppContainer) {
             Button(onClick = { query = q.trim().ifBlank { null }; offset = 0 }) { Text(tr("Buscar", "Search")) }
             OutlinedButton(onClick = { creating = true }) { Text(tr("Nuevo ítem", "New item")) }
         }
+        ImportButtons(container, "catalog", onImported = { page.reload() })
     }) {
         val data = page.data
         StateBox(page.loading, page.error, empty = data?.items?.isEmpty() == true, onRetry = { page.reload() }) {

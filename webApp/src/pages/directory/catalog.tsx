@@ -1,6 +1,7 @@
 import type { ColumnDef } from '@tanstack/react-table';
 import { Plus } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { ExcelImport } from '@/components/shared/excel-import';
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
 import { Field, FormDialog } from '@/components/shared/form-dialog';
 import { NativeSelect } from '@/components/shared/native-select';
@@ -50,7 +51,7 @@ export default function Catalog() {
 
     return (
         <>
-            <PageHeader title={tr('Catálogo')} description={page.data ? tr('{n} ítems', { n: page.data.total }) : undefined} actions={<Button onClick={() => edit(null)}><Plus />{tr('Nuevo ítem')}</Button>} />
+            <PageHeader title={tr('Catálogo')} description={page.data ? tr('{n} ítems', { n: page.data.total }) : undefined} actions={<div className="flex flex-wrap gap-2"><ExcelImport resource="catalog" title={tr('Importar catálogo')} onImported={page.reload} /><Button onClick={() => edit(null)}><Plus />{tr('Nuevo ítem')}</Button></div>} />
             <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); setOffset(0); setQuery(q.trim()); }}><Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr('Código o nombre')} /><Button type="submit">{tr('Buscar')}</Button></form>
             <QueryState loading={page.loading} error={page.error} onRetry={page.reload}><DataTable columns={columns} data={page.data?.items ?? []} emptyState={tr('Sin ítems')} /></QueryState>
             <Pager offset={offset} total={page.data?.total ?? 0} limit={LIMIT} onOffset={setOffset} />

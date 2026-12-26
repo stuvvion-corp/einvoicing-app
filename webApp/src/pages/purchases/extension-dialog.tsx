@@ -3,8 +3,14 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { tr } from '@/i18n/tr';
 
+/** Direcciones en las tiendas: al publicar la extensión, poner aquí el enlace y el cliente la instala con un clic. */
+const STORES: { name: string; url: string }[] = [];
+
 /** Descarga de la extensión «Consultar SRI» y pasos para cargarla mientras no esté en las tiendas de cada navegador. */
 export function ExtensionDialog({ installed }: { installed: boolean }) {
+    if (!installed && STORES.length) {
+        return <>{STORES.map((s) => <Button key={s.url} asChild variant="outline"><a href={s.url} target="_blank" rel="noreferrer"><Puzzle />{tr('Agregar a {n}', { n: s.name })}</a></Button>)}</>;
+    }
     return (
         <Dialog>
             <DialogTrigger asChild><Button variant="outline"><Puzzle />{installed ? tr('Extensión instalada') : tr('Instalar extensión')}</Button></DialogTrigger>

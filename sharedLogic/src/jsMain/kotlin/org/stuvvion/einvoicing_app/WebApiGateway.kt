@@ -13,6 +13,7 @@ import org.stuvvion.einvoicing_app.core.http.ApiJson
 import org.stuvvion.einvoicing_app.core.http.ApiResult
 import org.stuvvion.einvoicing_app.core.http.userMessage
 import org.stuvvion.einvoicing_app.features.invoicing.CertificateStatus
+import org.stuvvion.einvoicing_app.features.invoicing.ImportResult
 
 /** Pasarela para la UI Web. Los contratos tipados de las vistas viven en `src/lib/types.ts`. */
 @JsExport
@@ -35,6 +36,14 @@ class WebApiGateway internal constructor(private val session: SessionFacade) {
     /** GET binario (PDF) con el mismo Bearer; `bytes` llega a JS como Int8Array. */
     fun download(path: String, accept: String): Promise<ApiBytesResponse> =
         scope.promise { core.download(path, accept) }
+
+    /** Carga masiva de "catalog" o "contacts" desde un .xlsx o .csv (`Int8Array`). */
+    fun importFile(resource: String, bytes: ByteArray, companyName: String?): Promise<ApiResponse> = scope.promise {
+        when (val r = session.container.invoicing.importFile(resource, bytes, companyName)) {
+            is ApiResult.Success -> ApiResponse(200, ApiJson.encodeToString(ImportResult.serializer(), r.value), null)
+            is ApiResult.Failure -> ApiResponse(400, "", r.error.userMessage())
+        }
+    }
 
     /** Carga del certificado .p12 (multipart). `p12` llega como Int8Array desde `File.arrayBuffer()`. */
     fun uploadCertificate(issuerId: String, p12: ByteArray, password: String): Promise<ApiResponse> = scope.promise {
