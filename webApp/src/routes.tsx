@@ -32,7 +32,7 @@ export const router = createBrowserRouter(
         {
             element: <RequireAuth />,
             children: [
-                { path: '/', element: <Home />, handle: crumbs([tr('Inicio'), '/']) },
+                { path: '/', element: <Home />, handle: crumbs(['Dashboard', '/']) },
                 { path: '/invoices/new', element: <NewInvoice />, handle: crumbs([tr('Nueva factura'), '/invoices/new']) },
                 { path: '/invoices/bulk', element: <BulkInvoices />, handle: crumbs([tr('Emisión masiva'), '/invoices/bulk']) },
                 { path: '/recurring', element: <RecurringInvoices />, handle: crumbs([tr('Recurrentes'), '/recurring']) },

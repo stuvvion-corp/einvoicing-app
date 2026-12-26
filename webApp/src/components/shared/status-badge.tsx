@@ -15,7 +15,7 @@ const MAP: Record<string, [string, Tone]> = {
     SUBMITTING: [tr('Enviando'), 'warning'], SUBMISSION_UNCERTAIN: [tr('Envío incierto'), 'warning'], SUBMITTED: [tr('Recibido por el SRI'), 'warning'],
     PROCESSING: [tr('En proceso SRI'), 'warning'], AUTHORIZED: [tr('Autorizado'), 'success'], NOT_AUTHORIZED: [tr('No autorizado'), 'danger'],
     RETURNED: [tr('Devuelto'), 'danger'], FILED_IN_SRI: [tr('Presentada en SRI'), 'warning'], CONFIRMED: [tr('Confirmada'), 'success'],
-    NORMAL: ['SRI operativo', 'success'], CONTINGENCY: [tr('SRI sin respuesta'), 'danger'], RECEIVED: [tr('Recibido'), 'warning'], NONE: [tr('Sin enviar'), 'muted'],
+    NORMAL: [tr('SRI operativo'), 'success'], CONTINGENCY: [tr('SRI sin respuesta'), 'danger'], RECEIVED: [tr('Recibido'), 'warning'], NONE: [tr('Sin enviar'), 'muted'],
     VOIDED: [tr('Anulado'), 'danger'],
     TERMINATED: [tr('Desvinculado'), 'muted'], CALCULATED: [tr('Calculado'), 'warning'],
     PRESENT: [tr('Presente'), 'success'], LATE: [tr('Atraso'), 'warning'], ABSENT: [tr('Ausente'), 'danger'], INCOMPLETE: [tr('Incompleto'), 'warning'],
@@ -34,6 +34,8 @@ const MAP: Record<string, [string, Tone]> = {
     REQUESTED: [tr('Solicitada'), 'warning'], PENDING_PAYMENT: [tr('Pago pendiente'), 'warning'], DISABLED: [tr('Deshabilitada'), 'muted'],
     SUCCEEDED: [tr('Exitoso'), 'success'], FAILED: [tr('Fallido'), 'danger'], CANCELLED: [tr('Cancelado'), 'muted'], MANUAL_REQUIRED: [tr('Manual'), 'warning'],
 };
+
+export const statusLabel = (value: string) => MAP[value]?.[0] ?? value;
 
 /** Valores desconocidos se muestran tal cual (el backend puede añadir estados). */
 export function StatusBadge({ value }: { value: string }) {
