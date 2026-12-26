@@ -14,6 +14,7 @@ import io.ktor.client.statement.bodyAsBytes
 import io.ktor.client.request.forms.MultiPartFormDataContent
 import io.ktor.client.request.forms.formData
 import io.ktor.http.ContentType
+import io.ktor.http.content.ByteArrayContent
 import io.ktor.http.Headers
 import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
@@ -53,6 +54,21 @@ class InvoicingApi(private val http: HttpClient) {
             }
         }
     }
+
+    /** Carga masiva: [bytes] es un archivo .xlsx o .csv tal cual. [resource] es "catalog" o "contacts". */
+    suspend fun importFile(resource: String, bytes: ByteArray, companyName: String? = null): ApiResult<ImportResult> = http.callApi {
+        post("$BASE/${resource.seg()}/import/file") {
+            parameter("companyName", companyName)
+            setBody(ByteArrayContent(bytes, ContentType.Application.OctetStream))
+        }
+    }
+
+    /** Plantilla de Excel para la carga masiva de [resource]. */
+    suspend fun importTemplate(resource: String): ApiResult<ByteArray> =
+        http.callApi { get("$BASE/${resource.seg()}/import/template.xlsx") }
+
+    /** Datos públicos del SRI para una cédula o RUC. */
+    suspend fun taxpayer(identification: String): ApiResult<Taxpayer> = http.callApi { get("$BASE/taxpayers/${identification.seg()}") }
 
     /** Solo OWNER (el backend responde 403 a otros roles). */
     suspend fun createIssuer(r: CreateIssuerRequest): ApiResult<IdResponse> = http.callApi { postJson("$BASE/issuers", r) }

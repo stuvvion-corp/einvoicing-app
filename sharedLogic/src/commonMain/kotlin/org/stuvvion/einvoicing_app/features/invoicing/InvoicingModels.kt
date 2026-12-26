@@ -12,7 +12,7 @@ import org.stuvvion.einvoicing_app.core.money.DecimalAsNumber
 /** Tipos de comprobante (código SRI). */
 object DocumentTypes {
     const val INVOICE = "01"
-    val LABELS = linkedMapOf(
+    val LABELS get() = linkedMapOf(
         "01" to tr("Factura", "Invoice"), "03" to tr("Liquidación de compra", "Purchase settlement"), "04" to tr("Nota de crédito", "Credit note"),
         "05" to tr("Nota de débito", "Debit note"), "06" to tr("Guía de remisión", "Delivery note"), "07" to tr("Comprobante de retención", "Withholding receipt"),
     )
@@ -22,7 +22,7 @@ object DocumentTypes {
 object BuyerIdTypes {
     const val CONSUMER_FINAL = "07"
     const val CONSUMER_FINAL_ID = "9999999999999"
-    val LABELS = linkedMapOf("04" to "RUC", "05" to tr("Cédula", "National ID"), "06" to tr("Pasaporte", "Passport"), "07" to tr("Consumidor final", "Final consumer"), "08" to tr("Identificación del exterior", "Foreign ID"))
+    val LABELS get() = linkedMapOf("04" to "RUC", "05" to tr("Cédula", "National ID"), "06" to tr("Pasaporte", "Passport"), "07" to tr("Consumidor final", "Final consumer"), "08" to tr("Identificación del exterior", "Foreign ID"))
 }
 
 /**
@@ -30,7 +30,7 @@ object BuyerIdTypes {
  * catálogo como "por validar": la UI permite además ingresar otro código.
  */
 object PaymentMethods {
-    val LABELS = linkedMapOf(
+    val LABELS get() = linkedMapOf(
         "01" to tr("Sin utilización del sistema financiero", "Without using the financial system"), "16" to tr("Tarjeta de débito", "Debit card"),
         "19" to tr("Tarjeta de crédito", "Credit card"), "20" to tr("Otros con utilización del sistema financiero", "Other, using the financial system"),
     )
@@ -39,9 +39,11 @@ object PaymentMethods {
 }
 
 /** Tarifas de IVA aceptadas por el backend (enum IvaRate) y su porcentaje. */
-enum class VatRate(val percent: Int, val label: String) {
+enum class VatRate(val percent: Int, private val es: String, private val en: String = es) {
     ZERO(0, "0 %"), FIVE(5, "5 %"), TWELVE(12, "12 %"), THIRTEEN(13, "13 %"), FOURTEEN(14, "14 %"),
-    FIFTEEN(15, "15 %"), NOT_SUBJECT(0, tr("No objeto de IVA", "Not subject to VAT")), EXEMPT(0, tr("Exento de IVA", "VAT exempt"));
+    FIFTEEN(15, "15 %"), NOT_SUBJECT(0, "No objeto de IVA", "Not subject to VAT"), EXEMPT(0, "Exento de IVA", "VAT exempt");
+
+    val label: String get() = tr(es, en)
 
     companion object { fun parse(v: String): VatRate? = entries.firstOrNull { it.name == v } }
 }
@@ -306,3 +308,9 @@ data class ImportPurchaseRequest(val issuerId: String, val xml: String? = null, 
 
 @Serializable
 data class ImportedPurchase(val imported: Boolean, val number: String? = null, val supplier: String? = null)
+
+@Serializable
+data class ImportResult(val created: Int = 0, val updated: Int = 0, val errors: List<String> = emptyList())
+
+@Serializable
+data class Taxpayer(val legalName: String, val tradeName: String? = null, val address: String? = null, val status: String? = null)

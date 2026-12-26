@@ -80,6 +80,8 @@ fun NewInvoiceScreen(container: AppContainer, onEmitted: (String) -> Unit) {
     var buyerName by remember { mutableStateOf("") }
     var buyerEmail by remember { mutableStateOf("") }
     var buyerAddress by remember { mutableStateOf("") }
+    var autofilled by remember { mutableStateOf(false) }
+    var pickedId by remember { mutableStateOf<String?>(null) }
     val lines = remember { mutableStateListOf(LineDraft()) }
     var method by remember { mutableStateOf("01") }
     var pickContact by remember { mutableStateOf(false) }
@@ -116,8 +118,14 @@ fun NewInvoiceScreen(container: AppContainer, onEmitted: (String) -> Unit) {
                 }, modifier = Modifier.weight(1f))
                 OutlinedButton(onClick = { pickContact = true }) { Text(tr("Desde contactos", "From contacts")) }
             }
+            if (!consumerFinal) TaxpayerAutofill(container, buyerId, skip = pickedId, savedFirst = true, onChange = {
+                // Otra identificación: no se arrastran los datos de la anterior.
+                if (autofilled) { buyerName = ""; buyerEmail = ""; buyerAddress = ""; autofilled = false }
+            }) { t ->
+                buyerName = t.legalName; buyerAddress = t.address ?: ""; buyerEmail = t.email ?: buyerEmail; autofilled = true
+            }
             CardColumns {
-                OutlinedTextField(buyerId, { if (!consumerFinal) buyerId = it.trim() }, label = { Text(tr("Identificación", "ID number")) }, singleLine = true, readOnly = consumerFinal, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(buyerId, { if (!consumerFinal) { buyerId = it.trim(); idType = idTypeFor(buyerId, idType) } }, label = { Text(tr("Cédula o RUC", "National ID or RUC")) }, singleLine = true, readOnly = consumerFinal, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(buyerName, { buyerName = it }, label = { Text(tr("Razón social / nombres", "Legal name / full name")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(buyerEmail, { buyerEmail = it.trim() }, label = { Text(tr("Correo (opcional)", "Email (optional)")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(buyerAddress, { buyerAddress = it }, label = { Text(tr("Dirección (opcional)", "Address (optional)")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -171,7 +179,7 @@ fun NewInvoiceScreen(container: AppContainer, onEmitted: (String) -> Unit) {
     }
 
     if (pickContact) ContactPicker(container, onDismiss = { pickContact = false }) { c ->
-        idType = c.idType; buyerId = c.identification; buyerName = c.legalName
+        idType = c.idType; buyerId = c.identification; buyerName = c.legalName; pickedId = c.identification; autofilled = true
         buyerEmail = c.email.orEmpty(); buyerAddress = c.address.orEmpty(); pickContact = false
     }
     if (pickItem) CatalogPicker(container, onDismiss = { pickItem = false }) { item ->

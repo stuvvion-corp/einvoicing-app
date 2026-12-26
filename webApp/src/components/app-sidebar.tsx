@@ -9,6 +9,7 @@ import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
 import type { NavEntry } from '@/components/sidebar-links';
 import { TeamSwitcher } from '@/components/team-switcher';
+import { LanguageSwitcher } from '@/components/language-switcher';
 import { ThemeSwitcher } from '@/components/theme-switcher';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupLabel, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { usePermissions } from '@/hooks/use-permissions';
@@ -52,6 +53,7 @@ function MainSidebar() {
         <Frame header={<TeamSwitcher />}>
             <div className="px-2">
                 <NavMain items={items} />
+                <LanguageSwitcher />
                 <ThemeSwitcher />
             </div>
         </Frame>

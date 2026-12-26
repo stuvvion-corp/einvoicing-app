@@ -32,7 +32,11 @@ import org.stuvvion.einvoicing_app.ui.StateBox
 import org.stuvvion.einvoicing_app.ui.money
 import org.stuvvion.einvoicing_app.ui.rememberLoader
 
-enum class NoteKind(val title: String) { CREDIT(tr("Nota de crédito", "Credit note")), DEBIT(tr("Nota de débito", "Debit note")) }
+enum class NoteKind(private val es: String, private val en: String) {
+    CREDIT("Nota de crédito", "Credit note"), DEBIT("Nota de débito", "Debit note");
+
+    val title: String get() = tr(es, en)
+}
 
 /** La clave de acceso del SRI (49 dígitos) lleva la fecha (ddMMaaaa) y el número del comprobante. */
 private fun supportOf(accessKey: String): SupportDocument? {
@@ -153,7 +157,7 @@ fun NoteScreen(container: AppContainer, kind: NoteKind, accessKey: String, onEmi
     }
 }
 
-private val TAXES = mapOf("1" to tr("Impuesto a la renta", "Income tax"), "2" to "IVA", "6" to tr("Salida de divisas", "Currency outflow tax"))
+private val TAXES get() = mapOf("1" to tr("Impuesto a la renta", "Income tax"), "2" to "IVA", "6" to tr("Salida de divisas", "Currency outflow tax"))
 /** Códigos de porcentaje de IVA del SRI. */
 private val VAT_CODES = mapOf("4" to "15", "5" to "5", "0" to "0")
 

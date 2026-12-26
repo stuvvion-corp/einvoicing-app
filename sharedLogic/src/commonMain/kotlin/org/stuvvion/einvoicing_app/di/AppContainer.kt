@@ -23,7 +23,7 @@ import org.stuvvion.einvoicing_app.features.sri.SriCredentials
  */
 class AppContainer(
     val config: EnvironmentConfig,
-    secureStorage: SecureStorage,
+    private val secureStorage: SecureStorage,
 ) {
     internal val now: () -> Long = ::nowMillis
 
@@ -38,6 +38,11 @@ class AppContainer(
 
     /** Facturación electrónica. */
     val invoicing: InvoicingApi by lazy { InvoicingApi(apiClient) }
+
+    /** Idioma elegido en Ajustes: "auto" (el del equipo), "es" o "en". */
+    var language: String
+        get() = secureStorage.get("ui.language") ?: "auto"
+        set(value) = secureStorage.put("ui.language", value)
 
     /** Claves de SRI en línea guardadas en este dispositivo. */
     val sriCredentials = SriCredentials(secureStorage)

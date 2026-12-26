@@ -66,6 +66,12 @@ export async function uploadCertificate(issuerId: string, file: File, password: 
     return JSON.parse(r.body) as CertificateStatus;
 }
 
+/** Cédula (05) o RUC (04) según los dígitos escritos; los demás tipos no cambian. */
+export function idTypeFor(identification: string, current: string): string {
+    if ((current !== '04' && current !== '05') || !/^\d+$/.test(identification)) return current;
+    return identification.length === 13 ? '04' : identification.length === 10 ? '05' : current;
+}
+
 /** El backend recibe números (BigDecimal): se envían como literales JSON sin pasar por float. */
 export function invoiceJson(value: unknown): string {
     return JSON.stringify(value).replace(/"(quantity|unitPrice|discount|total|rate|bottles)":"(-?\d+(?:\.\d+)?)"/g, '"$1":$2');
