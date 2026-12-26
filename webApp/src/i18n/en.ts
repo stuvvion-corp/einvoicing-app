@@ -471,4 +471,12 @@ export const en = {
   'Los comprobantes nuevos se emitirán en pruebas y no tendrán validez tributaria.': 'New documents will be issued in test and will have no tax validity.',
   'Desde ahora los comprobantes tendrán validez tributaria ante el SRI. Antes, el RUC debe estar habilitado para producción en el SRI.': 'From now on documents will be legally valid with SRI. The RUC must first be enabled for production at SRI.',
   'Confirmar': 'Confirm',
+  'Escribe el RUC: los datos se traen del SRI y solo los confirmas. Se crea en ambiente de pruebas.': 'Type the RUC: the data comes from SRI and you just confirm it. It is created in the test environment.',
+  'Confirmar y crear': 'Confirm and create',
+  'Corregir datos': 'Edit data',
+  'Ingresar a mano': 'Enter manually',
+  'El SRI no registra este RUC como activo.': 'SRI does not list this RUC as active.',
+  'Régimen': 'Tax regime',
+  'Estado en el SRI': 'Status at SRI',
+  'Actividad': 'Activity',
 } as const;

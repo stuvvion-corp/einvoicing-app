@@ -2,8 +2,6 @@ import { Eye, KeyRound, Plus, Palette } from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
 import { Field, FormDialog } from '@/components/shared/form-dialog';
-import { NativeSelect } from '@/components/shared/native-select';
-import { TaxpayerLookup } from '@/components/shared/taxpayer-lookup';
 import { PageHeader } from '@/components/shared/page-header';
 import { QueryState } from '@/components/shared/query-state';
 import { StatusBadge } from '@/components/shared/status-badge';
@@ -16,6 +14,7 @@ import { usePermissions } from '@/hooks/use-permissions';
 import { api } from '@/lib/api';
 import { date } from '@/lib/format';
 import { uploadCertificate } from '@/lib/invoicing';
+import { IssuerCreate } from './issuer-create';
 import { PasswordReveal } from './password-reveal';
 import type { CertificateStatus, EmissionPoint, Establishment, Issuer } from '@/lib/invoicing-types';
 import { tr } from '@/i18n/tr';
@@ -27,38 +26,16 @@ export default function Issuers() {
     const { owner } = usePermissions();
     const issuers = useApi<Issuer[]>('api/v1/issuers');
     const [open, setOpen] = useState(false);
-    const [f, setF] = useState({ taxId: '', legalName: '', tradeName: '', matrixAddress: '', accountingRequired: 'false', rimpeLegend: '' });
 
     return (
         <>
             <PageHeader title={tr('Emisores')} description={tr('Datos tributarios y firma electrónica')}
-                actions={owner && <Button onClick={() => { setF({ taxId: '', legalName: '', tradeName: '', matrixAddress: '', accountingRequired: 'false', rimpeLegend: '' }); setOpen(true); }}><Plus />{tr('Nuevo emisor')}</Button>} />
+                actions={owner && <Button onClick={() => setOpen(true)}><Plus />{tr('Nuevo emisor')}</Button>} />
             <QueryState loading={issuers.loading} error={issuers.error} onRetry={issuers.reload}>
                 {issuers.data?.length === 0 && <Alert>{tr('Sin emisores registrados.')}</Alert>}
                 <div className="grid gap-4">{(issuers.data ?? []).map((i) => <IssuerCard key={i.id} issuer={i} owner={owner} onChanged={issuers.reload} />)}</div>
             </QueryState>
-            <FormDialog open={open} onOpenChange={setOpen} title={tr('Nuevo emisor')} description={tr('Se crea en ambiente de pruebas.')} submitLabel={tr('Crear')}
-                canSubmit={/^\d{13}$/.test(f.taxId) && !!f.legalName.trim() && !!f.matrixAddress.trim()}
-                onSubmit={async () => {
-                    await api.post('api/v1/issuers', {
-                        jurisdiction: 'EC', taxId: f.taxId, legalName: f.legalName.trim(), tradeName: f.tradeName.trim() || null, matrixAddress: f.matrixAddress.trim(),
-                        accountingRequired: f.accountingRequired === 'true', rimpeLegend: f.rimpeLegend.trim() || null, environment: 1,
-                    });
-                    await issuers.reload();
-                }}>
-                <div className="grid grid-cols-2 gap-3">
-                    {open && <div className="col-span-2 empty:hidden"><TaxpayerLookup identification={f.taxId.length === 13 ? f.taxId : ''} onFound={(t) => setF((c) => ({
-                        ...c, legalName: t.legalName, tradeName: t.tradeName ?? c.tradeName, matrixAddress: t.address ?? c.matrixAddress,
-                        accountingRequired: t.accountingRequired === null ? c.accountingRequired : String(t.accountingRequired),
-                    }))} /></div>}
-                    <Field label="RUC"><Input value={f.taxId} inputMode="numeric" maxLength={13} onChange={(e) => setF({ ...f, taxId: e.target.value.replace(/\D/g, '') })} /></Field>
-                    <Field label={tr('Obligado a contabilidad')}><NativeSelect value={f.accountingRequired} onChange={(e) => setF({ ...f, accountingRequired: e.target.value })}><option value="false">{tr('No')}</option><option value="true">{tr('Sí')}</option></NativeSelect></Field>
-                    <div className="col-span-2"><Field label={tr('Razón social')}><Input value={f.legalName} onChange={(e) => setF({ ...f, legalName: e.target.value })} /></Field></div>
-                    <Field label={tr('Nombre comercial')}><Input value={f.tradeName} onChange={(e) => setF({ ...f, tradeName: e.target.value })} /></Field>
-                    <Field label={tr('Leyenda RIMPE (si aplica)')}><Input value={f.rimpeLegend} onChange={(e) => setF({ ...f, rimpeLegend: e.target.value })} /></Field>
-                    <div className="col-span-2"><Field label={tr('Dirección matriz')}><Input value={f.matrixAddress} onChange={(e) => setF({ ...f, matrixAddress: e.target.value })} /></Field></div>
-                </div>
-            </FormDialog>
+            <IssuerCreate open={open} onOpenChange={setOpen} onCreated={issuers.reload} />
         </>
     );
 }
