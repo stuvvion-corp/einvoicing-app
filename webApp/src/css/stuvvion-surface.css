@@ -294,7 +294,7 @@ body {
 
     /* Tablas: cabecera discreta, filas con hover suave */
     [data-slot='table-container'] { max-width: 100%; }
-    [data-slot='table-head'] { color: var(--muted-foreground); font-weight: 500; white-space: nowrap; }
+    [data-slot='table-head'] { white-space: nowrap; }
     [data-slot='table-row'] { border-color: var(--border); }
     [data-slot='table-body'] [data-slot='table-row']:hover { background: var(--surface-hover); }
 }

@@ -46,6 +46,7 @@ function IssuerCard({ issuer, owner, onChanged }: { issuer: Issuer; owner: boole
     const points = useApi<EmissionPoint[]>(`${base}/emission-points`);
     const cert = useApi<CertificateStatus>(issuer.hasCertificate ? `${base}/certificate` : null);
     const [dialog, setDialog] = useState<'cert' | 'est' | Establishment | null>(null);
+    const [numbering, setNumbering] = useState<EmissionPoint | null>(null);
     const [file, setFile] = useState<File | null>(null);
     const [password, setPassword] = useState('');
     const [code, setCode] = useState('');
@@ -63,7 +64,7 @@ function IssuerCard({ issuer, owner, onChanged }: { issuer: Issuer; owner: boole
                 {owner && <div className="flex flex-wrap gap-2">
                     <Button size="sm" variant="outline" onClick={() => { setFile(null); setPassword(''); setDialog('cert'); }}><KeyRound />{issuer.hasCertificate ? tr('Reemplazar firma') : tr('Cargar firma')}</Button>
                     {issuer.hasCertificate && <Button size="sm" variant="outline" onClick={() => setRevealing(true)}><Eye />{tr('Ver contraseña')}</Button>}
-                    <Button size="sm" variant="outline" onClick={() => { setCode(''); setAddress(''); setDialog('est'); }}><Plus />{tr('Establecimiento')}</Button>
+                    <Button size="sm" variant="outline" onClick={() => { setCode(nextCode(establishments.data)); setAddress(''); setDialog('est'); }}><Plus />{tr('Establecimiento')}</Button>
                     {(production || issuer.hasCertificate) && <Button size="sm" variant={production ? 'outline' : 'default'} onClick={() => setSwitching(true)}>{production ? tr('Volver a pruebas') : tr('Pasar a producción')}</Button>}
                     <Button size="sm" variant="outline" onClick={() => setBranding(true)}><Palette />{tr('Logo y datos')}</Button>
                 </div>}
@@ -86,7 +87,9 @@ function IssuerCard({ issuer, owner, onChanged }: { issuer: Issuer; owner: boole
                             const ps = (points.data ?? []).filter((p) => p.establishmentId === e.id);
                             return (
                                 <div key={e.id} className="flex items-center justify-between gap-2 p-2">
-                                    <span className="grid"><span className="font-medium">{e.code} · {e.address}</span><span className="text-muted-foreground">{ps.map((p) => `${p.establishmentCode}-${p.code}`).join(', ') || tr('Sin puntos de emisión')}</span></span>
+                                    <span className="grid gap-1"><span className="font-medium">{e.code} · {e.address}</span><span className="flex flex-wrap items-center gap-1 text-muted-foreground">{ps.length === 0 && tr('Sin puntos de emisión')}{ps.map((p) => owner
+                                        ? <Button key={p.id} size="sm" variant="outline" title={tr('Numeración')} onClick={() => setNumbering(p)}>{p.establishmentCode}-{p.code}</Button>
+                                        : <span key={p.id}>{p.establishmentCode}-{p.code}</span>)}</span></span>
                                     <span className="flex items-center gap-2">{!e.active && <StatusBadge value="DISABLED" />}{owner && <Button size="sm" variant="ghost" onClick={() => { setCode(''); setDialog(e); }}>{tr('+ Punto')}</Button>}</span>
                                 </div>
                             );
@@ -108,11 +111,41 @@ function IssuerCard({ issuer, owner, onChanged }: { issuer: Issuer; owner: boole
                 <Field label={tr('Dirección')}><Input value={address} onChange={(e) => setAddress(e.target.value)} /></Field>
             </FormDialog>
             <FormDialog open={typeof dialog === 'object' && dialog !== null} onOpenChange={(o) => { if (!o) setDialog(null); }}
-                title={typeof dialog === 'object' && dialog ? tr('Nuevo punto de emisión en {c}', { c: dialog.code }) : tr('Nuevo punto de emisión')} submitLabel={tr('Crear')} canSubmit={CODE3.test(code)}
-                onSubmit={async () => { if (typeof dialog === 'object' && dialog) { await api.post(`${base}/establishments/${encodeURIComponent(dialog.id)}/emission-points`, { code }); await points.reload(); } }}>
-                <Field label={tr('Código (001)')}><Input value={code} inputMode="numeric" maxLength={3} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} /></Field>
+                title={typeof dialog === 'object' && dialog ? tr('Nuevo punto de emisión en {c}', { c: dialog.code }) : tr('Nuevo punto de emisión')} submitLabel={tr('Crear')} canSubmit={!code || CODE3.test(code)}
+                onSubmit={async () => { if (typeof dialog === 'object' && dialog) { await api.post(`${base}/establishments/${encodeURIComponent(dialog.id)}/emission-points`, { code: code || null }); await points.reload(); } }}>
+                <Field label={tr('Código (vacío: el siguiente)')}><Input value={code} placeholder={tr('Automático')} inputMode="numeric" maxLength={3} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} /></Field>
             </FormDialog>
+            {numbering && <NumberingDialog base={base} point={numbering} onClose={() => setNumbering(null)} />}
         </Card>
+    );
+}
+
+const nextCode = (items: { code: string }[] | null | undefined) => String(Math.max(0, ...(items ?? []).map((i) => Number(i.code))) + 1).padStart(3, '0');
+
+const SEQUENCE_TYPES: Array<[string, string]> = [
+    ['01', tr('Factura')], ['04', tr('Nota de crédito')], ['05', tr('Nota de débito')], ['07', tr('Comprobante de retención')], ['03', tr('Liquidación de compra')], ['06', tr('Guía de remisión')],
+];
+
+/** Último secuencial ya emitido con otro sistema (p. ej. el Facturador SRI), para continuar la numeración en producción. */
+function NumberingDialog({ base, point, onClose }: { base: string; point: EmissionPoint; onClose: () => void }) {
+    const url = `${base}/emission-points/${encodeURIComponent(point.id)}/sequences`;
+    const current = useApi<{ last: Record<string, number> }>(url);
+    const [edit, setEdit] = useState<Record<string, string>>({});
+    const changed = Object.entries(edit).filter(([, v]) => v !== '');
+
+    return (
+        <FormDialog open onOpenChange={(o) => { if (!o) onClose(); }} title={tr('Numeración de {p}', { p: `${point.establishmentCode}-${point.code}` })}
+            description={tr('Escribe el último número que ya emitiste en producción con otro sistema. El siguiente comprobante continúa desde ahí; la numeración solo sube.')}
+            submitLabel={tr('Guardar')} canSubmit={!!current.data && changed.length > 0}
+            onSubmit={async () => { await api.put(url, { last: Object.fromEntries(changed.map(([k, v]) => [k, Number(v)])) }); }}>
+            {current.error && <Alert variant="destructive">{current.error}</Alert>}
+            <div className="grid gap-3 sm:grid-cols-2">
+                {SEQUENCE_TYPES.map(([type, label]) => (
+                    <Field key={type} label={label}><Input inputMode="numeric" maxLength={9} value={edit[type] ?? String(current.data?.last[type] ?? 0)}
+                        onChange={(e) => setEdit((x) => ({ ...x, [type]: e.target.value.replace(/\D/g, '') }))} /></Field>
+                ))}
+            </div>
+        </FormDialog>
     );
 }
 

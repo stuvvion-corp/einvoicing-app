@@ -6,6 +6,7 @@ import { Field } from '@/components/shared/form-dialog';
 import { useIssuerMonth } from '@/components/shared/issuer-month';
 import { NativeSelect } from '@/components/shared/native-select';
 import { PageHeader } from '@/components/shared/page-header';
+import { ExtensionDialog } from './extension-dialog';
 import { QueryState } from '@/components/shared/query-state';
 import { DataTable } from '@/components/table/datatable';
 import { Alert } from '@/components/ui/alert';
@@ -125,7 +126,8 @@ export default function Purchases() {
 
     return (
         <>
-            <PageHeader title={tr('Compras recibidas')} description={tr('Consulta en el SRI los comprobantes del mes, escribe una clave de acceso o sube el reporte .txt o los XML.')} />
+            <PageHeader title={tr('Compras recibidas')} description={tr('Consulta en el SRI los comprobantes del mes, escribe una clave de acceso o sube el reporte .txt o los XML.')}
+                actions={<ExtensionDialog installed={sri.installed} />} />
             <Card><CardContent className="grid gap-3">
                 <div className="grid gap-3 md:grid-cols-3">
                     {filter.fields}

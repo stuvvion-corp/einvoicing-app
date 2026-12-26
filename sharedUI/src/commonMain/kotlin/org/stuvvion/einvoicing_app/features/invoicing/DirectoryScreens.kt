@@ -153,12 +153,12 @@ fun CatalogScreen(container: AppContainer) {
         var kind by remember { mutableStateOf(item?.kind ?: "PRODUCT") }
         var price by remember { mutableStateOf(item?.unitPrice ?: "") }
         var vat by remember { mutableStateOf(VatRate.parse(item?.vatRate ?: "") ?: VatRate.FIFTEEN) }
-        val valid = code.isNotBlank() && name.isNotBlank() && (Decimal.parse(price)?.let { it >= Decimal.ZERO } == true)
+        val valid = (item == null || code.isNotBlank()) && name.isNotBlank() && (Decimal.parse(price)?.let { it >= Decimal.ZERO } == true)
         FormDialog(if (item == null) tr("Nuevo ítem", "New item") else tr("Editar ítem", "Edit item"), tr("Guardar", "Save"), valid, onDismiss = { creating = false; editing = null }, submit = {
-            val r = CatalogRequest(code.trim(), name.trim(), kind, price.trim(), vat.name)
+            val r = CatalogRequest(code.trim(), name.trim(), kind, price.trim(), vat.name, companyName = if (item == null) container.organizationName() else null)
             (if (item == null) api.createCatalogItem(r).errorOrNull() else api.updateCatalogItem(item.id, r).errorOrNull()).also { if (it == null) page.reload() }
         }) {
-            OutlinedTextField(code, { code = it.take(25) }, label = { Text(tr("Código", "Code")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(code, { code = it.take(25) }, label = { Text(if (item == null) tr("Código (vacío: automático)", "Code (empty: automatic)") else tr("Código", "Code")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(name, { name = it.take(300) }, label = { Text(tr("Nombre", "Name")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             Picker(tr("Tipo", "Type"), ITEM_KINDS.keys.toList(), kind, { ITEM_KINDS.getValue(it) }, { kind = it ?: "PRODUCT" })
             OutlinedTextField(price, { price = it.trim() }, label = { Text(tr("Precio unitario (sin IVA)", "Unit price (before VAT)")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -304,10 +304,10 @@ private fun IssuerDetail(container: AppContainer, issuer: Issuer, isOwner: Boole
     }
     newPointFor?.let { e ->
         var code by remember { mutableStateOf("") }
-        FormDialog(tr("Nuevo punto de emisión en ${e.code}", "New issuing point in ${e.code}"), tr("Crear", "Create"), CODE3.matches(code), onDismiss = { newPointFor = null }, submit = {
-            api.createEmissionPoint(issuer.id, e.id, CreateEmissionPointRequest(code)).errorOrNull().also { if (it == null) points.reload() }
+        FormDialog(tr("Nuevo punto de emisión en ${e.code}", "New issuing point in ${e.code}"), tr("Crear", "Create"), code.isEmpty() || CODE3.matches(code), onDismiss = { newPointFor = null }, submit = {
+            api.createEmissionPoint(issuer.id, e.id, CreateEmissionPointRequest(code.ifEmpty { null })).errorOrNull().also { if (it == null) points.reload() }
         }) {
-            OutlinedTextField(code, { code = it.filter(Char::isDigit).take(3) }, label = { Text(tr("Código (001)", "Code (001)")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(code, { code = it.filter(Char::isDigit).take(3) }, label = { Text(tr("Código (vacío: el siguiente)", "Code (empty: the next one)")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
         }
     }
 }
