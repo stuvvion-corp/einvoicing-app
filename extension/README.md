@@ -2,12 +2,20 @@
 
 Trae a e-Invoice los comprobantes recibidos usando la sesión de SRI en línea de la persona, en su propio navegador.
 
-## Instalar (Chrome o Edge)
-1. Abrir `chrome://extensions` y activar **Modo de desarrollador**.
-2. **Cargar descomprimida** y elegir esta carpeta.
-3. Pulsar el icono de la extensión y guardar el RUC y la clave del SRI (una sola vez).
+## Instalar
+La misma carpeta sirve para todos los navegadores.
 
-En e-Invoice → Compras recibidas, elegir emisor y mes y pulsar **Consultar en el SRI**.
+| Navegador | Cómo cargarla |
+|---|---|
+| Chrome, Brave, Edge, Opera | Abrir `chrome://extensions` (`brave://`, `edge://`, `opera://`), activar **Modo de desarrollador**, **Cargar descomprimida** y elegir esta carpeta. |
+| Firefox 128+ | `about:debugging` → **Este Firefox** → **Cargar complemento temporal** y elegir `manifest.json`. Se quita al cerrar; para dejarlo fijo hay que firmarlo en addons.mozilla.org. |
+| Safari | No se carga directo: se convierte con `xcrun safari-web-extension-converter` en un Mac y se distribuye como app (no probado). |
+
+Para que las personas la instalen con un clic hay que publicarla en Chrome Web Store (sirve para Brave y Opera), Edge Add-ons y addons.mozilla.org.
+
+Después, pulsar el icono de la extensión y guardar el RUC y la clave del SRI (una sola vez).
+
+En e-Invoice → Compras recibidas, elegir emisor y mes y pulsar **Consultar** (con la clave de acceso vacía).
 
 ## Qué hace y qué no
 - Llena el formulario de ingreso, elige el mes y pulsa «Consultar»; devuelve a e-Invoice solo las claves de acceso.

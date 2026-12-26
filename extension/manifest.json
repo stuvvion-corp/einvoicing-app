@@ -4,7 +4,10 @@
     "version": "1.0.0",
     "description": "Trae a STUVVION e-Invoice los comprobantes recibidos, desde tu propia sesión de SRI en línea.",
     "permissions": ["storage"],
-    "background": { "service_worker": "background.js" },
+    "background": { "service_worker": "background.js", "scripts": ["background.js"] },
+    "browser_specific_settings": {
+        "gecko": { "id": "consultar-sri@stuvvion.com", "strict_min_version": "128.0", "data_collection_permissions": { "required": ["none"] } }
+    },
     "action": { "default_title": "Clave del SRI", "default_popup": "options.html" },
     "options_ui": { "page": "options.html", "open_in_tab": true },
     "content_scripts": [
