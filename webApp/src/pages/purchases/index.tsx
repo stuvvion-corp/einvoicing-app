@@ -51,13 +51,24 @@ export default function Purchases() {
         await list.reload();
     };
 
-    const fromKeys = () => {
-        // Sirve también pegar el listado de texto que descarga el portal del SRI: se toman las claves de 49 dígitos.
-        const found = [...new Set(keys.match(/(?<!\d)\d{49}(?!\d)/g) ?? [])].slice(0, 500);
-        if (!found.length) { setError(tr('No encontré claves de acceso de 49 dígitos.')); return; }
+    /** El portal del SRI entrega un reporte de texto con los recibidos: de él, o de lo pegado, se toman las claves de 49 dígitos. */
+    const byKeys = (text: string) => [...new Set(text.match(/(?<!\d)\d{49}(?!\d)/g) ?? [])]
+        .map((k) => ({ label: `…${k.slice(-10)}`, body: async () => ({ accessKey: k }) }));
+
+    const importKeys = (items: ReturnType<typeof byKeys>) => {
+        if (!items.length) { setError(tr('No encontré claves de acceso de 49 dígitos.')); return false; }
         setError(null);
-        setKeys('');
-        void importAll(found.map((k) => ({ label: `…${k.slice(-10)}`, body: async () => ({ accessKey: k }) })));
+        void importAll(items.slice(0, 500));
+        return true;
+    };
+
+    const fromKeys = () => { if (importKeys(byKeys(keys))) setKeys(''); };
+
+    const fromFiles = async (files: File[]) => {
+        const xml = files.filter((f) => !f.name.toLowerCase().endsWith('.txt'));
+        const reports = await Promise.all(files.filter((f) => !xml.includes(f)).map((f) => f.text()));
+        const items = [...xml.map((f) => ({ label: f.name, body: async () => ({ xml: await f.text() }) })), ...(reports.length ? byKeys(reports.join('\n')) : [])];
+        if (xml.length) { setError(null); await importAll(items); } else importKeys(items as ReturnType<typeof byKeys>);
     };
 
     const change = async (id: string, supportCode: string) => {
@@ -68,14 +79,14 @@ export default function Purchases() {
 
     return (
         <>
-            <PageHeader title={tr('Compras recibidas')} description={tr('Sube los XML de tus proveedores o pega las claves de acceso. Las retenciones que te hicieron también se importan aquí.')} />
+            <PageHeader title={tr('Compras recibidas')} description={tr('En SRI en línea consulta tus comprobantes recibidos, descarga el reporte y súbelo aquí: traemos cada comprobante. También puedes subir XML o pegar claves de acceso.')} />
             <Card><CardContent className="grid gap-3 md:grid-cols-2">
                 {filter.fields}
-                <Field label={tr('Archivos XML')}><Input type="file" accept=".xml,text/xml,application/xml" multiple disabled={busy || !filter.issuerId}
+                <Field label={tr('Reporte del SRI (.txt) o archivos XML')}><Input type="file" accept=".xml,.txt,text/xml,application/xml,text/plain" multiple disabled={busy || !filter.issuerId}
                     onChange={(e) => {
                         const files = [...(e.target.files ?? [])];
                         e.target.value = '';
-                        void importAll(files.map((f) => ({ label: f.name, body: async () => ({ xml: await f.text() }) })));
+                        void fromFiles(files);
                     }} /></Field>
                 <Field label={tr('Claves de acceso')}>
                     <div className="flex gap-2">
