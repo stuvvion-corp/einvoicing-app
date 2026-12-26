@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <title>Clave del SRI</title>
+    <style>
+        /* Mismos tonos que el panel de e-Invoice. */
+        :root { color-scheme: dark; }
+        body { font: 14px system-ui, sans-serif; width: 320px; margin: 0 auto; padding: 20px; background: #0a0b0f; color: #fafafa; }
+        h3 { margin: 0 0 16px; font-size: 18px; }
+        label, input, button { display: block; width: 100%; box-sizing: border-box; font: inherit; }
+        label { font-weight: 500; }
+        input { margin: 6px 0 14px; padding: 9px 12px; border: 1px solid #32333a; border-radius: 10px; background: #1b1c21; color: inherit; }
+        button { padding: 9px; border: 0; border-radius: 10px; background: #f4f4f3; color: #111; font-weight: 600; cursor: pointer; }
+        ul { padding: 0; }
+        li { display: flex; justify-content: space-between; align-items: center; margin: 6px 0; }
+        li button { width: auto; padding: 4px 10px; }
+        small { color: #a1a1aa; }
+    </style>
+</head>
+<body>
+    <h3 data-es="Clave de SRI en línea" data-en="SRI en línea password"></h3>
+    <form>
+        <label>RUC<input name="ruc" inputmode="numeric" pattern="\d{13}" required></label>
+        <label><span data-es="C.I. adicional (opcional)" data-en="Additional ID (optional)"></span><input name="extra" inputmode="numeric"></label>
+        <label><span data-es="Clave" data-en="Password"></span><input name="password" type="password" autocomplete="off" required></label>
+        <button data-es="Guardar" data-en="Save"></button>
+    </form>
+    <p><small data-es="Se guarda solo en este navegador, sin cifrar, y solo se usa para ingresar a SRI en línea. No se envía a STUVVION."
+              data-en="It is stored only in this browser, unencrypted, and only used to sign in to SRI en línea. It is not sent to STUVVION."></small></p>
+    <ul></ul>
+    <script src="options.js"></script>
+</body>
+</html>

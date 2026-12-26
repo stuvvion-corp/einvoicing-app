@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { useApi } from '@/hooks/use-api';
+import { useSriConsult } from '@/hooks/use-sri-consult';
 import { api, errorMessage } from '@/lib/api';
 import { date, money } from '@/lib/format';
 import { DOCUMENT_TYPES } from '@/lib/invoicing';
@@ -71,6 +72,19 @@ export default function Purchases() {
         if (xml.length) { setError(null); await importAll(items); } else importKeys(items as ReturnType<typeof byKeys>);
     };
 
+    const ruc = filter.issuers.data?.find((i) => i.id === filter.issuerId)?.taxId;
+    const sri = useSriConsult((found) => {
+        if (!found.length) setLog([tr('El SRI no tiene comprobantes recibidos en ese mes.')]);
+        else importKeys(byKeys(found.join('\n')));
+    }, setError);
+    const consult = () => {
+        if (!ruc || !filter.month) return;
+        setError(null);
+        setLog([]);
+        const [year, month] = filter.month.split('-').map(Number);
+        sri.consult(ruc, year, month);
+    };
+
     const change = async (id: string, supportCode: string) => {
         setError(null);
         try { await api.put(`api/v1/purchases/${id}`, { supportCode }); await list.reload(); }
@@ -82,6 +96,12 @@ export default function Purchases() {
             <PageHeader title={tr('Compras recibidas')} description={tr('En SRI en línea consulta tus comprobantes recibidos, descarga el reporte y súbelo aquí: traemos cada comprobante. También puedes subir XML o pegar claves de acceso.')} />
             <Card><CardContent className="grid gap-3 md:grid-cols-2">
                 {filter.fields}
+                <div className="grid gap-1 md:col-span-2">
+                    <Button className="justify-self-start" disabled={!sri.installed || sri.consulting || busy || !filter.issuerId || !filter.month} onClick={consult}>
+                        {sri.consulting ? tr('Consultando en el SRI…') : tr('Consultar en el SRI')}
+                    </Button>
+                    {!sri.installed && <p className="text-sm text-muted-foreground">{tr('Para consultar sin descargar archivos, instala la extensión «STUVVION · Consultar SRI» en Chrome o Edge y recarga la página.')}</p>}
+                </div>
                 <Field label={tr('Reporte del SRI (.txt) o archivos XML')}><Input type="file" accept=".xml,.txt,text/xml,application/xml,text/plain" multiple disabled={busy || !filter.issuerId}
                     onChange={(e) => {
                         const files = [...(e.target.files ?? [])];
