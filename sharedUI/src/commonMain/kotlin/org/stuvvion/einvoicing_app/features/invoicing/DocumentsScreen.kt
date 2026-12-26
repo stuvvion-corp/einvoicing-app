@@ -1,5 +1,7 @@
 package org.stuvvion.einvoicing_app.features.invoicing
 
+import org.stuvvion.einvoicing_app.ui.wideDialog
+import org.stuvvion.einvoicing_app.ui.WideDialogProperties
 import org.stuvvion.einvoicing_app.core.i18n.tr
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -146,7 +148,7 @@ fun DocumentDetailScreen(container: AppContainer, id: String, isOwner: Boolean, 
     }
 
     xml?.let { content ->
-        AlertDialog(
+        AlertDialog(modifier = Modifier.wideDialog(), properties = WideDialogProperties, 
             onDismissRequest = { xml = null },
             confirmButton = { TextButton(onClick = { xml = null }) { Text(tr("Cerrar", "Close")) } },
             dismissButton = { TextButton(onClick = { xml = null; view("${doc.data?.accessKey ?: id}.xml", content) }) { Text(tr("Abrir archivo", "Open file")) } },
