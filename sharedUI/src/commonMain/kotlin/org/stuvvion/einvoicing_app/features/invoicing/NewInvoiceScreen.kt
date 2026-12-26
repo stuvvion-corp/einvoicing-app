@@ -1,5 +1,7 @@
 package org.stuvvion.einvoicing_app.features.invoicing
 
+import org.stuvvion.einvoicing_app.ui.wideDialog
+import org.stuvvion.einvoicing_app.ui.WideDialogProperties
 import org.stuvvion.einvoicing_app.core.i18n.tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -230,7 +232,7 @@ private fun CatalogPicker(container: AppContainer, onDismiss: () -> Unit, onPick
 
 @Composable
 private fun PickerDialog(title: String, q: String, onQ: (String) -> Unit, onSearch: () -> Unit, onDismiss: () -> Unit, content: @Composable () -> Unit) {
-    AlertDialog(
+    AlertDialog(modifier = Modifier.wideDialog(), properties = WideDialogProperties, 
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {

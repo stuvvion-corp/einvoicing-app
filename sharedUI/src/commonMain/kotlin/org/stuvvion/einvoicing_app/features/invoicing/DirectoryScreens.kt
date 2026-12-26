@@ -190,7 +190,7 @@ fun IssuersScreen(container: AppContainer, isOwner: Boolean) {
         StateBox(issuers.loading, issuers.error, empty = issuers.data?.isEmpty() == true, emptyText = tr("Sin emisores registrados", "No issuers yet"), onRetry = { issuers.reload() }) {
             GlassCard(Modifier.fillMaxWidth()) {
                 issuers.data.orEmpty().forEach { i ->
-                    GlassRow(i.legalName, "${i.taxId} · ${if (i.environment == 2) "Producción" else "Pruebas"}",
+                    GlassRow(i.legalName, "${i.taxId} · ${if (i.environment == 2) tr("Producción", "Production") else tr("Pruebas", "Test")}",
                         trailing = { Text(if (i.hasCertificate) tr("Firma ✓", "Signature ✓") else tr("Sin firma", "No signature"), color = if (i.hasCertificate) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error) },
                         onClick = { selected = if (selected?.id == i.id) null else i })
                 }
@@ -235,6 +235,8 @@ private fun IssuerDetail(container: AppContainer, issuer: Issuer, isOwner: Boole
     var newCertificate by remember { mutableStateOf(false) }
     var newEstablishment by remember { mutableStateOf(false) }
     var newPointFor by remember { mutableStateOf<Establishment?>(null) }
+    var switching by remember { mutableStateOf(false) }
+    val production = issuer.environment == 2
 
     SectionTitle(tr("Certificado de firma", "Signing certificate"))
     GlassCard(Modifier.fillMaxWidth()) {
@@ -253,6 +255,17 @@ private fun IssuerDetail(container: AppContainer, issuer: Issuer, isOwner: Boole
         }
     }
     if (isOwner) OutlinedButton(onClick = { newCertificate = true }) { Text(if (issuer.hasCertificate) tr("Reemplazar certificado", "Replace certificate") else tr("Cargar certificado", "Upload certificate")) }
+    if (isOwner && (production || issuer.hasCertificate)) OutlinedButton(onClick = { switching = true }) { Text(if (production) tr("Volver a pruebas", "Back to test") else tr("Pasar a producción", "Switch to production")) }
+    if (switching) ConfirmDialog(
+        if (production) tr("Volver a pruebas", "Back to test") else tr("Pasar a producción", "Switch to production"),
+        if (production) tr("Los comprobantes nuevos se emitirán en pruebas y no tendrán validez tributaria.", "New documents will be issued in test and will have no tax validity.")
+        else tr("Desde ahora los comprobantes tendrán validez tributaria ante el SRI. Antes, el RUC debe estar habilitado para producción en el SRI.", "From now on documents will be legally valid with SRI. The RUC must first be enabled for production at SRI."),
+        tr("Confirmar", "Confirm"), onDismiss = { switching = false },
+    ) {
+        val error = api.setIssuerEnvironment(issuer.id, if (production) 1 else 2).errorOrNull()
+        if (error == null) onChanged()
+        error
+    }
     SectionTitle(tr("Establecimientos y puntos de emisión", "Establishments and issuing points"))
     StateBox(establishments.loading, establishments.error, empty = establishments.data?.isEmpty() == true, onRetry = { establishments.reload() }) {
         GlassCard(Modifier.fillMaxWidth()) {

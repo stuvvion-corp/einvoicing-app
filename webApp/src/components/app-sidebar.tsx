@@ -1,16 +1,15 @@
 import { KeyRound, ChartColumn, Inbox, ClipboardList, BookOpen, Building2, FileDiff, FilePlus2, FileText, Home, Repeat, Sheet as SheetIcon, Users as UsersIcon, Webhook } from 'lucide-react';
-import { Link } from 'react-router-dom';
-import AppLogo from '@/components/app-logo';
 import { NavMain, type NavItem } from '@/components/nav-main';
+import { TeamSwitcher } from '@/components/team-switcher';
 import { NavUser } from '@/components/nav-user';
 import { usePermissions } from '@/hooks/use-permissions';
-import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
+import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader } from '@/components/ui/sidebar';
 import { tr } from '@/i18n/tr';
 
 export function AppSidebar() {
     const { owner } = usePermissions();
     const billing: NavItem[] = [
-        { title: tr('Inicio'), to: '/', icon: Home },
+        { title: 'Dashboard', to: '/', icon: Home },
         { title: tr('Nueva factura'), to: '/invoices/new', icon: FilePlus2 },
         { title: tr('Otros comprobantes'), to: '/vouchers/new', icon: FileDiff },
         { title: tr('Emisión masiva'), to: '/invoices/bulk', icon: SheetIcon },
@@ -29,15 +28,7 @@ export function AppSidebar() {
     return (
         <Sidebar collapsible="icon" variant="sidebar">
             <SidebarHeader>
-                <SidebarMenu>
-                    <SidebarMenuItem>
-                        <SidebarMenuButton size="lg" asChild>
-                            <Link to="/">
-                                <AppLogo />
-                            </Link>
-                        </SidebarMenuButton>
-                    </SidebarMenuItem>
-                </SidebarMenu>
+                <TeamSwitcher />
             </SidebarHeader>
             <SidebarContent>
                 <NavMain label={tr('Facturación')} items={billing} />

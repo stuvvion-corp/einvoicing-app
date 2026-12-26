@@ -1,5 +1,6 @@
 package org.stuvvion.einvoicing_app.navigation
 
+import org.stuvvion.einvoicing_app.ui.TeamHeader
 import org.stuvvion.einvoicing_app.core.i18n.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -11,7 +12,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -41,7 +41,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.stuvvion.einvoicing_app.ui.AppIcons
-import org.stuvvion.einvoicing_app.ui.BrandLogo
 import org.stuvvion.einvoicing_app.ui.GlassCard
 import org.stuvvion.einvoicing_app.ui.GlassRow
 import org.stuvvion.einvoicing_app.ui.GlassTabBar
@@ -65,7 +64,7 @@ private val CONTENT_MAX = 1120.dp
 @Composable
 fun AdaptiveShell(
     items: List<NavItem>, primary: Set<String>, current: String?, onSelect: (String?) -> Unit, onBack: (() -> Unit)?,
-    username: String, onSignOut: () -> Unit, content: @Composable () -> Unit,
+    username: String, onSignOut: () -> Unit, team: String = "STUVVION", content: @Composable () -> Unit,
 ) {
     // Cambiar de ancho (girar el iPad, redimensionar la ventana) mueve la pantalla abierta sin perder su estado.
     val latest by rememberUpdatedState(content)
@@ -87,7 +86,7 @@ fun AdaptiveShell(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp),
             )
         } else Row(Modifier.fillMaxSize()) {
-            Sidebar(items, current, onSelect, expanded, username, onSignOut)
+            Sidebar(items, current, onSelect, expanded, username, onSignOut, team)
             VerticalDivider(color = MaterialTheme.colorScheme.outline)
             Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
                 Column(Modifier.widthIn(max = CONTENT_MAX).fillMaxSize().padding(horizontal = 24.dp, vertical = 16.dp)) {
@@ -100,9 +99,9 @@ fun AdaptiveShell(
 }
 
 @Composable
-private fun Sidebar(items: List<NavItem>, current: String?, onSelect: (String) -> Unit, expanded: Boolean, username: String, onSignOut: () -> Unit) {
+private fun Sidebar(items: List<NavItem>, current: String?, onSelect: (String) -> Unit, expanded: Boolean, username: String, onSignOut: () -> Unit, team: String) {
     Column(Modifier.width(if (expanded) 232.dp else 108.dp).fillMaxHeight().background(MaterialTheme.colorScheme.surface).padding(12.dp)) {
-        if (expanded) BrandLogo(Modifier.padding(start = 8.dp, top = 8.dp, bottom = 20.dp).height(22.dp))
+        if (expanded) TeamHeader(team, Modifier.padding(bottom = 16.dp))
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             items.forEach { item -> SidebarItem(item, item.key == current, expanded) { onSelect(item.key) } }
         }
