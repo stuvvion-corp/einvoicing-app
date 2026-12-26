@@ -1,5 +1,6 @@
 package org.stuvvion.einvoicing_app.navigation
 
+import androidx.compose.runtime.produceState
 import org.stuvvion.einvoicing_app.core.i18n.tr
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -47,10 +48,11 @@ fun AppNavigation(user: SessionUser, container: AppContainer, appearance: String
     val closeForms = { note = null; withholding = false }
     val emitted = { id: String -> closeForms(); route = Route.Documents; document = id }
 
+    val team by produceState<String?>(null, user.username) { value = container.organizationName() }
     AdaptiveShell(
         items = Route.entries.map { NavItem(it.name, it.title, it.icon) },
         primary = PRIMARY, current = route?.name, onSelect = { closeForms(); document = null; route = it?.let(Route::valueOf) },
-        onBack = if (note != null || withholding) closeForms else if (doc != null) ({ document = null }) else null, username = user.username, onSignOut = onSignOut,
+        onBack = if (note != null || withholding) closeForms else if (doc != null) ({ document = null }) else null, username = user.username, team = team ?: "STUVVION", onSignOut = onSignOut,
     ) {
         val pending = note
         if (pending != null) NoteScreen(container, pending.first, pending.second, emitted)
