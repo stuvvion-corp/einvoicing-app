@@ -15,7 +15,13 @@ La misma carpeta sirve para todos los navegadores.
 
 Para que las personas la instalen con un clic hay que publicarla en Chrome Web Store (sirve para Brave y Opera), Edge Add-ons y addons.mozilla.org.
 
-Después, pulsar el icono de la extensión y guardar el RUC y la clave del SRI (una sola vez).
+Después de cargar la carpeta:
+1. Confirma que la extensión aparece habilitada en `chrome://extensions` y que no muestra errores.
+2. En Chrome, abre el menú de Extensiones (icono de pieza de rompecabezas), fija «STUVVION · Consultar SRI» con la chincheta y pulsa su icono.
+3. Se abre el formulario «Clave de SRI en línea»: registra RUC, C.I. adicional si aplica y clave, y pulsa Guardar. La ventana de opciones también se puede abrir desde `chrome://extensions` → Detalles → Opciones de extensión.
+4. Regresa a e-Invoice y recarga la pestaña.
+
+La carpeta debe ser exactamente `einvoicing-app/extension` (la que contiene `manifest.json`), no la raíz del repositorio. Si estás usando un entorno web distinto de `https://e-invoice.stuvvion.com`, agrega ese origen a `content_scripts[0].matches` en `manifest.json` y vuelve a cargar la extensión desde `chrome://extensions`.
 
 En e-Invoice → Compras recibidas, elegir emisor y mes y pulsar **Consultar** (con la clave de acceso vacía).
 
@@ -29,3 +35,10 @@ En e-Invoice → Compras recibidas, elegir emisor y mes y pulsar **Consultar** (
 ## Apps de escritorio y móvil
 No usan la extensión: abren SRI en línea dentro de la app (WebView en Android, WKWebView en iOS, WebKit de JavaFX en escritorio)
 y ejecutan este mismo `sri.js`, que se toma al compilar. Un cambio aquí llega a la extensión y a las apps.
+
+
+## Diagnóstico de instalación en desarrollo
+- Manifest V3 usa únicamente `background.service_worker`; no declares `background.scripts` junto con `service_worker`.
+- Si el icono no aparece, verifica que la extensión esté habilitada y sin errores en `chrome://extensions`.
+- Si el formulario no abre al pulsar el icono, usa Detalles → Opciones de extensión.
+- El popup de credenciales es independiente de la aprobación de Chrome Web Store: en modo desarrollador funciona localmente.
