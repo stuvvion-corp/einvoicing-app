@@ -523,6 +523,7 @@ export const en = {
   'Abre chrome://extensions (o brave://, edge://, opera://) y activa el «Modo de desarrollador».': 'Open chrome://extensions (or brave://, edge://, opera://) and turn on “Developer mode”.',
   'Pulsa «Cargar descomprimida» y elige la carpeta consultar-sri.': 'Click “Load unpacked” and choose the consultar-sri folder.',
   'Abre about:debugging, «Este Firefox», «Cargar complemento temporal» y elige manifest.json. Se quita al cerrar Firefox.': 'Open about:debugging, “This Firefox”, “Load Temporary Add-on” and choose manifest.json. It is removed when Firefox closes.',
+  'Descargar para Firefox': 'Download for Firefox',
   'Después pulsa el icono de la extensión, guarda tu RUC y clave del SRI y recarga esta página.': 'Then click the extension icon, save your RUC and SRI password, and reload this page.',
   'Liquidación': 'Settlement',
   'No se pudo conectar con STUVVION Management.': 'Could not connect to STUVVION Management.',

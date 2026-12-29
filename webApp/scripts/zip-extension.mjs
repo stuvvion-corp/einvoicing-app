@@ -1,5 +1,6 @@
 // Empaqueta ../extension (sin dependencias: ZIP sin compresión):
-// - consultar-sri.zip: carpeta para cargarla a mano mientras no esté en las tiendas.
+// - consultar-sri.zip: carpeta para cargarla a mano en Chrome, Edge, Brave y Opera.
+// - consultar-sri-firefox.zip: la misma carpeta con `background.scripts`, que Firefox exige en lugar del service worker.
 // - consultar-sri-tienda.zip: lo que se sube a Chrome Web Store y Edge Add-ons (manifest en la raíz, sin claves solo de Firefox).
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -31,10 +32,16 @@ const files = readdirSync(source).sort().map((file) => [file, readFileSync(sourc
 const store = files.filter(([file]) => file !== 'README.md').map(([file, data]) => {
     if (file !== 'manifest.json') return [file, data];
     const manifest = JSON.parse(data);
-    delete manifest.background.scripts;
     delete manifest.browser_specific_settings;
     return [file, Buffer.from(JSON.stringify(manifest, null, 4))];
 });
+const firefox = files.map(([file, data]) => {
+    if (file !== 'manifest.json') return [file, data];
+    const manifest = JSON.parse(data);
+    manifest.background = { scripts: [manifest.background.service_worker] };
+    return [file, Buffer.from(JSON.stringify(manifest, null, 4))];
+});
 mkdirSync(target, { recursive: true });
+writeFileSync(`${target}consultar-sri-firefox.zip`, zip(firefox.map(([file, data]) => [`consultar-sri/${file}`, data])));
 writeFileSync(`${target}consultar-sri.zip`, zip(files.map(([file, data]) => [`consultar-sri/${file}`, data])));
 writeFileSync(`${target}consultar-sri-tienda.zip`, zip(store));

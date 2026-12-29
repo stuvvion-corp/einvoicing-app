@@ -32,6 +32,7 @@ export function ExtensionDialog({ installed }: { installed: boolean }) {
                     <div>
                         <h3 className="font-medium">Firefox</h3>
                         <p className="text-muted-foreground">{tr('Abre about:debugging, «Este Firefox», «Cargar complemento temporal» y elige manifest.json. Se quita al cerrar Firefox.')}</p>
+                        <a className="underline" href="/extension/consultar-sri-firefox.zip" download>{tr('Descargar para Firefox')}</a>
                     </div>
                     <p className="text-muted-foreground">{tr('Después pulsa el icono de la extensión, guarda tu RUC y clave del SRI y recarga esta página.')}</p>
                 </div>
