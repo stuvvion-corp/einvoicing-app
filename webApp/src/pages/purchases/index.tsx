@@ -74,19 +74,18 @@ export default function Purchases() {
     };
 
     const ruc = filter.issuers.data?.find((i) => i.id === filter.issuerId)?.taxId;
-    const sri = useSriConsult((found) => {
-        if (!found.length) setLog([tr('El SRI no tiene comprobantes recibidos en ese mes.')]);
-        else importKeys(byKeys(found.join('\n')));
+    const sri = useSriConsult((summary) => {
+        setLog([summary]);
+        void list.reload();
     }, setError);
     /** Con una clave de acceso escrita trae ese comprobante; sin ella consulta en el SRI los del mes. */
     const consult = () => {
         if (keys.trim()) { if (importKeys(byKeys(keys))) setKeys(''); return; }
         if (!ruc || !filter.month) return;
-        if (!sri.installed) { setError(tr('Para consultar todo el mes instala la extensión «STUVVION · Consultar SRI» y recarga la página, o usa las apps de escritorio o móvil.')); return; }
         setError(null);
         setLog([]);
         const [year, month] = filter.month.split('-').map(Number);
-        sri.consult(ruc, year, month);
+        void sri.consult(filter.issuerId, ruc, year, month);
     };
 
     const change = async (id: string, supportCode: string) => {

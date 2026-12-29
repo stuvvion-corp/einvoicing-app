@@ -6,9 +6,9 @@ plugins {
     alias(libs.plugins.kotlinSerialization)
 }
 
-// La consulta al SRI es la misma en la extensión y en las apps: el script se toma de extension/sri.js al compilar.
+// Consulta al SRI de las apps de escritorio y móvil: el script se incrusta al compilar.
 val sriScript = tasks.register("sriScript") {
-    val source = rootProject.file("extension/sri.js")
+    val source = project.file("src/sri/sri.js")
     val output = layout.buildDirectory.dir("generated/sri/kotlin")
     inputs.file(source)
     outputs.dir(output)
