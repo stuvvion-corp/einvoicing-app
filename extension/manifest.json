@@ -3,16 +3,54 @@
     "name": "STUVVION · Consultar SRI",
     "version": "1.0.0",
     "description": "Trae a STUVVION e-Invoice los comprobantes recibidos, desde tu propia sesión de SRI en línea.",
-    "icons": { "16": "icon16.png", "48": "icon48.png", "128": "icon128.png" },
-    "permissions": ["storage"],
-    "background": { "service_worker": "background.js", "scripts": ["background.js"] },
-    "browser_specific_settings": {
-        "gecko": { "id": "consultar-sri@stuvvion.com", "strict_min_version": "128.0", "data_collection_permissions": { "required": ["none"] } }
+    "icons": {
+        "16": "icon16.png",
+        "48": "icon48.png",
+        "128": "icon128.png"
     },
-    "action": { "default_title": "Clave del SRI", "default_popup": "options.html" },
-    "options_ui": { "page": "options.html", "open_in_tab": true },
+    "permissions": [
+        "storage"
+    ],
+    "background": {
+        "service_worker": "background.js"
+    },
+    "browser_specific_settings": {
+        "gecko": {
+            "id": "consultar-sri@stuvvion.com",
+            "strict_min_version": "128.0",
+            "data_collection_permissions": {
+                "required": [
+                    "none"
+                ]
+            }
+        }
+    },
+    "action": {
+        "default_title": "Clave del SRI",
+        "default_popup": "options.html"
+    },
+    "options_ui": {
+        "page": "options.html",
+        "open_in_tab": true
+    },
     "content_scripts": [
-        { "matches": ["https://e-invoice.stuvvion.com/*"], "js": ["bridge.js"], "run_at": "document_start" },
-        { "matches": ["https://srienlinea.sri.gob.ec/*"], "js": ["sri.js"], "run_at": "document_idle" }
+        {
+            "matches": [
+                "https://e-invoice.stuvvion.com/*"
+            ],
+            "js": [
+                "bridge.js"
+            ],
+            "run_at": "document_start"
+        },
+        {
+            "matches": [
+                "https://srienlinea.sri.gob.ec/*"
+            ],
+            "js": [
+                "sri.js"
+            ],
+            "run_at": "document_idle"
+        }
     ]
 }
