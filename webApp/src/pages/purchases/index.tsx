@@ -82,10 +82,9 @@ export default function Purchases() {
     };
 
     const ruc = filter.issuers.data?.find((i) => i.id === filter.issuerId)?.taxId;
-    const sri = useSriConsult((summary) => {
-        setLog([summary]);
-        void list.reload();
-        void queue.reload();
+    const sri = useSriConsult((found) => {
+        if (found.length) importKeys(byKeys(found.join(' ')));
+        else setLog([tr('El SRI no listó comprobantes para ese mes. Si sabes que hay, escribe la clave de acceso o sube el reporte .txt.')]);
     }, setError);
     /** Con una clave de acceso escrita trae ese comprobante; sin ella consulta en el SRI los del mes. */
     const consult = () => {
@@ -94,7 +93,7 @@ export default function Purchases() {
         setError(null);
         setLog([]);
         const [year, month] = filter.month.split('-').map(Number);
-        void sri.consult(filter.issuerId, ruc, year, month);
+        sri.consult(ruc, year, month);
     };
 
     const change = async (id: string, supportCode: string) => {
