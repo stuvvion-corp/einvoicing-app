@@ -1,6 +1,6 @@
 import type { ColumnDef } from '@tanstack/react-table';
 import { Braces, FileCode, FileDown, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
 import { Field } from '@/components/shared/form-dialog';
 import { useIssuerMonth } from '@/components/shared/issuer-month';
@@ -21,7 +21,8 @@ import { DOCUMENT_TYPES, downloadBinary } from '@/lib/invoicing';
 import { tr } from '@/i18n/tr';
 
 type Received = { id: string; accessKey: string; type: string; supplierId: string; supplierName: string; number: string; issueDate: string; total: number; supportCode: string };
-type Imported = { imported: boolean; number: string | null; supplier: string | null };
+type Imported = { imported: boolean; number: string | null; supplier: string | null; pending?: boolean };
+type Pending = { accessKey: string; status: 'PENDING' | 'DOWNLOADING' | 'FAILED'; attempts: number; nextAttemptAt: string; lastError: string | null };
 
 /** Sustentos más usados del catálogo del ATS (tabla 5). */
 const SUPPORT: Record<string, string> = {
@@ -34,6 +35,13 @@ const SUPPORT: Record<string, string> = {
 export default function Purchases() {
     const filter = useIssuerMonth();
     const list = useApi<Received[]>(filter.query ? `api/v1/purchases?${filter.query}` : null);
+    const queue = useApi<Pending[]>(filter.issuerId ? `api/v1/purchases/pending?issuerId=${filter.issuerId}` : null);
+    const waiting = queue.data?.filter((p) => p.status !== 'FAILED').length ?? 0;
+    useEffect(() => {
+        if (!waiting) return;
+        const timer = window.setInterval(() => { void queue.reload(); void list.reload(); }, 15_000);
+        return () => window.clearInterval(timer);
+    }, [waiting, filter.query]);
     const [keys, setKeys] = useState('');
     const [busy, setBusy] = useState(false);
     const [log, setLog] = useState<string[]>([]);
@@ -47,12 +55,12 @@ export default function Purchases() {
             let line: string;
             try {
                 const r = await api.post<Imported>('api/v1/purchases', { issuerId: filter.issuerId, ...(await item.body()) });
-                line = r.imported ? `${item.label}: ${tr('importado {n} de {s}', { n: r.number ?? '', s: r.supplier ?? '' })}` : `${item.label}: ${tr('ya estaba')}`;
+                line = r.pending ? `${item.label}: ${tr('en cola, se descargará cuando el SRI responda')}` : r.imported ? `${item.label}: ${tr('importado {n} de {s}', { n: r.number ?? '', s: r.supplier ?? '' })}` : `${item.label}: ${tr('ya estaba')}`;
             } catch (e) { line = `${item.label}: ${errorMessage(e)}`; }
             setLog((l) => [...l, line]);
         }
         setBusy(false);
-        await list.reload();
+        await Promise.all([list.reload(), queue.reload()]);
     };
 
     /** El portal del SRI entrega un reporte de texto con los recibidos: de él, o de lo pegado, se toman las claves de 49 dígitos. */
@@ -77,6 +85,7 @@ export default function Purchases() {
     const sri = useSriConsult((summary) => {
         setLog([summary]);
         void list.reload();
+        void queue.reload();
     }, setError);
     /** Con una clave de acceso escrita trae ese comprobante; sin ella consulta en el SRI los del mes. */
     const consult = () => {
@@ -148,6 +157,9 @@ export default function Purchases() {
             </CardContent></Card>
             {error && <Alert variant="destructive">{error}</Alert>}
             {log.length > 0 && <Alert><ul className="max-h-40 overflow-y-auto">{log.map((l, i) => <li key={i}>{l}</li>)}</ul></Alert>}
+            {!!queue.data?.length && <Alert><ul className="max-h-40 overflow-y-auto">{queue.data.map((p) => <li key={p.accessKey}>
+                …{p.accessKey.slice(-10)}: {p.status === 'FAILED' ? tr('no se pudo descargar') : tr('pendiente')}{p.lastError ? ` (${p.lastError})` : ''}
+            </li>)}</ul></Alert>}
             {filter.query && <QueryState loading={list.loading && !list.data} error={list.error} onRetry={list.reload}>
                 <DataTable columns={columns} data={list.data ?? []} emptyState={tr('No hay comprobantes recibidos este mes.')} />
             </QueryState>}
