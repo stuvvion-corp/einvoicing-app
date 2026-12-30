@@ -79,6 +79,11 @@ export function useSriConsult(onSynced: (summary: string) => void, onError: (mes
             if (!alive.current) return;
             if (!sync || !FINISHED.includes(sync.status)) throw new Error(tr('La consulta sigue en curso. Vuelve a esta página en unos minutos.'));
             if (sync.status !== 'COMPLETED' && sync.status !== 'PARTIAL') throw new Error(explain(sync.errorCode ?? sync.status));
+            if (sync.status === 'COMPLETED' && sync.totalFound === 0) {
+                handlers.current.onSynced(tr('El SRI no listó comprobantes para ese mes. Si sabes que hay, escribe la clave de acceso o sube el reporte .txt.'));
+                setConsulting(false);
+                return;
+            }
             const summary = tr('{n} importados, {d} ya estaban.', { n: String(sync.importedCount), d: String(sync.duplicateCount) });
             handlers.current.onSynced(sync.status === 'PARTIAL' ? `${summary} ${tr('Faltan algunos: vuelve a consultar más tarde.')}` : summary);
             setConsulting(false);

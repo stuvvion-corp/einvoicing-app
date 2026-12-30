@@ -529,6 +529,7 @@ export const en = {
   'La extensión no respondió. Recarga la página.': 'The extension did not respond. Reload the page.',
   'La consulta sigue en curso. Vuelve a esta página en unos minutos.': 'The query is still running. Come back to this page in a few minutes.',
   '{n} importados, {d} ya estaban.': '{n} imported, {d} already there.',
+  'El SRI no listó comprobantes para ese mes. Si sabes que hay, escribe la clave de acceso o sube el reporte .txt.': 'SRI listed no documents for that month. If you know there are some, type the access key or upload the .txt report.',
   'Faltan algunos: vuelve a consultar más tarde.': 'Some are missing: run the query again later.',
   'en cola, se descargará cuando el SRI responda': 'queued, it will download once the SRI responds',
   'no se pudo descargar': 'could not be downloaded',
