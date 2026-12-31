@@ -56,7 +56,7 @@ export default function Sri() {
                 return;
             }
 
-            if (data.type !== 'stuvvion:sri:credential-result' || !activeRequestId.current) return;
+            if (data.type !== 'stuvvion:sri:credential-result' || data.requestId !== activeRequestId.current) return;
             clearExtensionWait();
             setBusy(false);
             if (data.ok) {
