@@ -95,6 +95,28 @@ export default function Purchases() {
         void sri.consult(filter.issuerId, year, month);
     };
 
+    /** Claves que envía la extensión STUVVION SRI: se importan con la sesión de esta página. */
+    useEffect(() => {
+        const listen = async (e: MessageEvent) => {
+            if (e.source !== window || e.origin !== window.location.origin || e.data?.type !== 'stuvvion:import' || !filter.issuerId) return;
+            const result = { imported: 0, queued: 0, failed: 0 };
+            setError(null);
+            for (const accessKey of e.data.keys as string[]) {
+                try {
+                    const r = await api.post<Imported>('api/v1/purchases', { issuerId: filter.issuerId, accessKey });
+                    if (r.pending) result.queued++; else result.imported++;
+                } catch {
+                    result.failed++;
+                }
+            }
+            window.postMessage({ type: 'stuvvion:result', id: e.data.id, result }, window.location.origin);
+            setLog([`SRI: ${result.imported} OK, ${result.queued} ${tr('pendiente')}, ${result.failed} error`]);
+            await Promise.all([list.reload(), queue.reload()]);
+        };
+        window.addEventListener('message', listen);
+        return () => window.removeEventListener('message', listen);
+    }, [filter.issuerId, filter.query]);
+
     const change = async (id: string, supportCode: string) => {
         setError(null);
         try { await api.put(`api/v1/purchases/${id}`, { supportCode }); await list.reload(); }
@@ -137,11 +159,11 @@ export default function Purchases() {
                 <div className="grid gap-3 md:grid-cols-3">
                     {filter.fields}
                     <Field label={tr('Reporte del SRI (.txt) o archivos XML')}><Input type="file" accept=".xml,.txt,text/xml,application/xml,text/plain" multiple disabled={busy || !filter.issuerId}
-                        onChange={(e) => {
-                            const files = [...(e.target.files ?? [])];
-                            e.target.value = '';
-                            void fromFiles(files);
-                        }} /></Field>
+                                                                                      onChange={(e) => {
+                                                                                          const files = [...(e.target.files ?? [])];
+                                                                                          e.target.value = '';
+                                                                                          void fromFiles(files);
+                                                                                      }} /></Field>
                 </div>
                 <form className="flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); consult(); }}>
                     <div className="grow">
@@ -161,8 +183,8 @@ export default function Purchases() {
                 <DataTable columns={columns} data={list.data ?? []} emptyState={tr('No hay comprobantes recibidos este mes.')} />
             </QueryState>}
             <ConfirmDialog open={!!removing} onOpenChange={(o) => { if (!o) setRemoving(null); }} title={tr('Quitar comprobante')}
-                description={tr('{n} dejará de contar en los reportes. Puedes volver a importarlo.', { n: removing?.number ?? '' })} confirmLabel={tr('Quitar')} destructive
-                onConfirm={async () => { if (removing) { await api.del(`api/v1/purchases/${removing.id}`); await list.reload(); } }} />
+                           description={tr('{n} dejará de contar en los reportes. Puedes volver a importarlo.', { n: removing?.number ?? '' })} confirmLabel={tr('Quitar')} destructive
+                           onConfirm={async () => { if (removing) { await api.del(`api/v1/purchases/${removing.id}`); await list.reload(); } }} />
         </>
     );
 }
