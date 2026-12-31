@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, errorMessage } from '@/lib/api';
-import { tr } from '@/i18n/tr';
 
-/** Consulta en el backend los recibidos de un mes. */
+/** Queries the backend for one month's received documents. */
 type Credential = { configured: boolean; status: string | null };
 type Sync = { id: string; status: string; totalFound: number; importedCount: number; duplicateCount: number; errorCode: string | null };
 
@@ -24,7 +23,7 @@ export function useSriConsult(onSynced: (summary: string) => void, onError: (mes
         setConsulting(true);
         try {
             const credential = await api.get<Credential>(`${BASE}/credentials`, { issuerId });
-            if (!credential.configured || credential.status === 'INVALID' || credential.status === 'REQUIRES_USER_ACTION') throw new Error(tr('Guarda la clave del SRI en Ajustes → SRI.'));
+            if (!credential.configured || credential.status === 'INVALID' || credential.status === 'REQUIRES_USER_ACTION') throw new Error('Save your SRI password in Settings → SRI.');
 
             const mm = String(month).padStart(2, '0');
             const now = new Date();
@@ -39,15 +38,15 @@ export function useSriConsult(onSynced: (summary: string) => void, onError: (mes
                 if (FINISHED.includes(sync.status)) break;
             }
             if (!alive.current) return;
-            if (!sync || !FINISHED.includes(sync.status)) throw new Error(tr('La consulta sigue en curso. Vuelve a esta página en unos minutos.'));
+            if (!sync || !FINISHED.includes(sync.status)) throw new Error('The query is still running. Come back to this page in a few minutes.');
             if (sync.status !== 'COMPLETED' && sync.status !== 'PARTIAL') throw new Error(explain(sync.errorCode ?? sync.status));
             if (sync.status === 'COMPLETED' && sync.totalFound === 0) {
-                handlers.current.onSynced(tr('El SRI no listó comprobantes para ese mes. Si sabes que hay, escribe la clave de acceso o sube el reporte .txt.'));
+                handlers.current.onSynced('SRI listed no documents for that month. If you know there are some, type the access key or upload the .txt report.');
                 setConsulting(false);
                 return;
             }
-            const summary = tr('{n} importados, {d} ya estaban.', { n: String(sync.importedCount), d: String(sync.duplicateCount) });
-            handlers.current.onSynced(sync.status === 'PARTIAL' ? `${summary} ${tr('Faltan algunos: vuelve a consultar más tarde.')}` : summary);
+            const summary = `${sync.importedCount} imported, ${sync.duplicateCount} already there.`;
+            handlers.current.onSynced(sync.status === 'PARTIAL' ? `${summary} Some are missing: check again later.` : summary);
             setConsulting(false);
         } catch (e) {
             setConsulting(false);
@@ -59,8 +58,8 @@ export function useSriConsult(onSynced: (summary: string) => void, onError: (mes
 }
 
 function explain(code: string) {
-    if (code === 'login' || code === 'SRI_CREDENTIALS_REJECTED' || code === 'SRI_CREDENTIALS_INVALID') return tr('El SRI no aceptó el ingreso. Revisa la clave guardada en Ajustes → SRI.');
-    if (code === 'SRI_REQUIRES_USER_ACTION') return tr('El SRI pidió una verificación adicional. Intenta más tarde o sube el reporte descargado.');
+    if (code === 'login' || code === 'SRI_CREDENTIALS_REJECTED' || code === 'SRI_CREDENTIALS_INVALID') return 'SRI rejected the sign-in. Check the password saved in Settings → SRI.';
+    if (code === 'SRI_REQUIRES_USER_ACTION' || code === 'PORTAL_SEARCH_UNAVAILABLE') return 'SRI did not allow the automatic query. Search on the portal and paste the access keys here, or upload the .txt report.';
     if (code.includes(' ')) return code;
     return `SRI: ${code}`;
 }
