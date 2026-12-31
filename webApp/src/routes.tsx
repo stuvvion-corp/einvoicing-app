@@ -19,6 +19,7 @@ import RecurringInvoices from '@/pages/recurring';
 import Billing from '@/pages/settings/billing';
 import General from '@/pages/settings/general';
 import Profile from '@/pages/settings/profile';
+import Sri from '@/pages/settings/sri';
 import Users from '@/pages/users';
 import NewVoucher from '@/pages/vouchers/new';
 import Webhooks from '@/pages/webhooks';
@@ -63,6 +64,7 @@ export const router = createBrowserRouter(
                         { path: 'api', element: <ApiKeys /> },
                         { path: 'webhooks', element: <Webhooks /> },
                         { path: 'billing', element: <Billing /> },
+                        { path: 'sri', element: <Sri /> },
                     ],
                 },
                 { path: '*', element: <p className="text-sm text-muted-foreground">{tr('Página no encontrada')}</p> },

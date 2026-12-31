@@ -6,7 +6,6 @@ import { Field } from '@/components/shared/form-dialog';
 import { useIssuerMonth } from '@/components/shared/issuer-month';
 import { NativeSelect } from '@/components/shared/native-select';
 import { PageHeader } from '@/components/shared/page-header';
-import { ExtensionDialog } from './extension-dialog';
 import { QueryState } from '@/components/shared/query-state';
 import { DataTable } from '@/components/table/datatable';
 import { Alert } from '@/components/ui/alert';
@@ -81,7 +80,6 @@ export default function Purchases() {
         if (xml.length) { setError(null); await importAll(items); } else importKeys(items as ReturnType<typeof byKeys>);
     };
 
-    const ruc = filter.issuers.data?.find((i) => i.id === filter.issuerId)?.taxId;
     const sri = useSriConsult((summary) => {
         setLog([summary]);
         void list.reload();
@@ -90,11 +88,11 @@ export default function Purchases() {
     /** Con una clave de acceso escrita trae ese comprobante; sin ella consulta en el SRI los del mes. */
     const consult = () => {
         if (keys.trim()) { if (importKeys(byKeys(keys))) setKeys(''); return; }
-        if (!ruc || !filter.month) return;
+        if (!filter.month) return;
         setError(null);
         setLog([]);
         const [year, month] = filter.month.split('-').map(Number);
-        void sri.consult(filter.issuerId, ruc, year, month);
+        void sri.consult(filter.issuerId, year, month);
     };
 
     const change = async (id: string, supportCode: string) => {
@@ -134,8 +132,7 @@ export default function Purchases() {
 
     return (
         <>
-            <PageHeader title={tr('Compras recibidas')} description={tr('Consulta en el SRI los comprobantes del mes, escribe una clave de acceso o sube el reporte .txt o los XML.')}
-                actions={<ExtensionDialog installed={sri.installed} />} />
+            <PageHeader title={tr('Compras recibidas')} description={tr('Consulta en el SRI los comprobantes del mes, escribe una clave de acceso o sube el reporte .txt o los XML.')} />
             <Card><CardContent className="grid gap-3">
                 <div className="grid gap-3 md:grid-cols-3">
                     {filter.fields}

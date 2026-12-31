@@ -577,4 +577,11 @@ export const en = {
   'Importar catálogo': 'Import catalog',
   'Cédula o RUC': 'National ID or RUC',
   'Agregar a {n}': 'Add to {n}',
+    'Guarda la clave del SRI en Ajustes → SRI.': 'Save your SRI password in Settings → SRI.',
+    'El SRI no aceptó el ingreso. Revisa la clave guardada en Ajustes → SRI.': 'SRI rejected the sign-in. Check the password in Settings → SRI.',
+    'Clave guardada.': 'Password saved.',
+    'Clave de SRI en línea para consultar tus compras.': 'SRI online password used to query your purchases.',
+    'Sin clave guardada': 'No password saved',
+    'Cédula adicional (opcional)': 'Additional ID (optional)',
+    'Clave del SRI': 'SRI password',
 } as const;
