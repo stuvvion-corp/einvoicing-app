@@ -584,4 +584,6 @@ export const en = {
     'Sin clave guardada': 'No password saved',
     'Cédula adicional (opcional)': 'Additional ID (optional)',
     'Clave del SRI': 'SRI password',
+  '{n}: no hay un emisor con ese RUC': '{n}: there is no issuer with that RUC',
+  '{n}: {s} comprobantes procesados': '{n}: {s} documents processed',
 } as const;
