@@ -1,0 +1,87 @@
+{
+    "manifest_version": 3,
+    "name": "STUVVION · Sincronizar SRI",
+    "version": "3.0.0",
+    "description": "Sincroniza con STUVVION e-Invoice tus comprobantes recibidos del SRI.",
+    "icons": {
+        "16": "icon16.png",
+        "48": "icon48.png",
+        "128": "icon128.png"
+    },
+    "permissions": [
+        "storage",
+        "cookies",
+        "sidePanel",
+        "tabs",
+        "scripting",
+        "downloads",
+        "notifications"
+    ],
+    "host_permissions": [
+        "https://e-invoice.stuvvion.com/*",
+        "https://srienlinea.sri.gob.ec/*",
+        "https://cel.sri.gob.ec/*"
+    ],
+    "action": {
+        "default_title": "STUVVION · Sincronizar SRI"
+    },
+    "side_panel": {
+        "default_path": "sidepanel.html"
+    },
+    "sidebar_action": {
+        "default_title": "STUVVION SRI",
+        "default_panel": "sidepanel.html"
+    },
+    "background": {
+        "service_worker": "sw.js",
+        "scripts": [
+            "stuvvion.js",
+            "background.js"
+        ]
+    },
+    "browser_specific_settings": {
+        "gecko": {
+            "id": "consultar-sri@stuvvion.com",
+            "strict_min_version": "128.0",
+            "data_collection_permissions": {
+                "required": [
+                    "authenticationInfo"
+                ]
+            }
+        }
+    },
+    "content_scripts": [
+        {
+            "matches": [
+                "https://e-invoice.stuvvion.com/*"
+            ],
+            "js": [
+                "bridge.js"
+            ],
+            "run_at": "document_start"
+        },
+        {
+            "matches": [
+                "https://srienlinea.sri.gob.ec/*"
+            ],
+            "js": [
+                "content-scripts/sri-overlay.js"
+            ],
+            "css": [
+                "content-scripts/sri-overlay.css"
+            ],
+            "run_at": "document_start"
+        }
+    ],
+    "web_accessible_resources": [
+        {
+            "matches": [
+                "https://srienlinea.sri.gob.ec/*"
+            ],
+            "resources": [
+                "sri-capture-total.js",
+                "icon128.png"
+            ]
+        }
+    ]
+}

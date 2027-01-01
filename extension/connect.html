@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="es">
+<head><meta charset="utf-8"><title>STUVVION · Conectar SRI</title><link rel="stylesheet" href="style.css"></head>
+<body>
+    <h1 data-es="Conectar con el SRI" data-en="Connect to the SRI"></h1>
+    <p id="issuer"></p>
+    <form>
+        <input name="additionalId" inputmode="numeric" data-es-ph="Cédula adicional (si la usas)" data-en-ph="Additional ID (if you use one)">
+        <input name="password" type="password" required autocomplete="off" data-es-ph="Clave de SRI en línea" data-en-ph="SRI en línea password">
+        <button class="primary" data-es="Conectar" data-en="Connect"></button>
+    </form>
+    <p id="result"></p>
+    <small data-es="Tu clave se envía cifrada a STUVVION para consultar tus comprobantes; se guarda cifrada." data-en="Your password is sent over HTTPS to STUVVION to query your documents, and stored encrypted."></small>
+    <script src="stuvvion.js"></script>
+    <script src="common.js"></script>
+    <script src="connect.js"></script>
+</body>
+</html>

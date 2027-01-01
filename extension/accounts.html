@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="es">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>STUVVION · Contribuyentes</title><link rel="stylesheet" href="style.css"></head>
+<body class="page">
+    <h1 data-es="Contribuyentes" data-en="Taxpayers"></h1>
+    <p data-es="Los RUC que vas a sincronizar. La clave se guarda solo en este navegador, sin cifrar." data-en="The RUCs you will sync. The password is stored only in this browser, unencrypted."></p>
+    <div id="list"></div>
+    <form class="card">
+        <input name="ruc" inputmode="numeric" pattern="\d{13}" required data-es-ph="RUC (13 dígitos)" data-en-ph="RUC (13 digits)">
+        <input name="name" data-es-ph="Nombre o razón social" data-en-ph="Name">
+        <input name="password" type="password" required autocomplete="off" data-es-ph="Clave de SRI en línea" data-en-ph="SRI en línea password">
+        <input name="extra" inputmode="numeric" data-es-ph="Cédula adicional (si la usas)" data-en-ph="Additional ID (if you use one)">
+        <button class="primary" data-es="Guardar contribuyente" data-en="Save taxpayer"></button>
+    </form>
+    <h2>e-Invoice</h2>
+    <p id="pending"></p>
+    <button id="send" class="primary" data-es="Enviar a e-Invoice" data-en="Send to e-Invoice"></button>
+    <script src="stuvvion.js"></script>
+    <script src="common.js"></script>
+    <script src="accounts.js"></script>
+</body>
+</html>
