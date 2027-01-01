@@ -8,7 +8,7 @@ export function PageHeader({ title, description, actions }: { title: string; des
             {actions && <HeaderActions>{actions}</HeaderActions>}
             <div>
                 <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
-                {description && <p className="text-sm text-muted-foreground">{description}</p>}
+                {description && <p className="text-sm break-words text-muted-foreground">{description}</p>}
             </div>
         </>
     );

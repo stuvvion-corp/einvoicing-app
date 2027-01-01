@@ -1,5 +1,5 @@
 import { FileCode2, FileDown, Mail, Printer, RotateCw } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
 import { Field, FormDialog } from '@/components/shared/form-dialog';
@@ -9,7 +9,6 @@ import { StatusBadge } from '@/components/shared/status-badge';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { useApi } from '@/hooks/use-api';
 import { usePermissions } from '@/hooks/use-permissions';
@@ -17,19 +16,23 @@ import { api, errorMessage } from '@/lib/api';
 import { dateTime, money } from '@/lib/format';
 import { DOCUMENT_TYPES, FINAL_STATES, downloadBinary, downloadText, fetchText } from '@/lib/invoicing';
 import type { FiscalDocument, VoidEligibility, VoidRequest } from '@/lib/invoicing-types';
+import { t } from '@/i18n';
 import { tr } from '@/i18n/tr';
 
 const Row = ({ label, children }: { label: string; children: React.ReactNode }) => (
-    <div className="flex justify-between gap-4 py-1 text-sm"><span className="text-muted-foreground">{label}</span><span className="text-right font-medium break-all">{children}</span></div>
+    <div className="flex justify-between gap-4 py-1 text-sm"><span className="shrink-0 text-muted-foreground">{label}</span><span className="min-w-0 text-right font-medium break-all">{children}</span></div>
 );
 
-/** Detalle: estados técnico/SRI con sondeo mientras no es final, reintento, RIDE, XML y anulación. */
+/** Detalle: la factura a la vista, estados técnico/SRI con sondeo mientras no es final, reintento, PDF, XML y anulación. */
 export default function DocumentDetail() {
     const { id = '' } = useParams();
     const base = `api/v1/invoices/${encodeURIComponent(id)}`;
     const doc = useApi<FiscalDocument>(base);
     const [message, setMessage] = useState<string | null>(null);
     const [ride, setRide] = useState<string | null>(null);
+    const [rideError, setRideError] = useState<string | null>(null);
+    const [rideHeight, setRideHeight] = useState(900);
+    const frame = useRef<HTMLIFrameElement>(null);
     const [mailing, setMailing] = useState(false);
     const [to, setTo] = useState('');
     const d = doc.data;
@@ -40,6 +43,16 @@ export default function DocumentDetail() {
         return () => clearTimeout(t);
     }, [d, doc]);
 
+    // La vista previa se vuelve a pedir cuando cambia el estado (p. ej. al autorizarse).
+    useEffect(() => {
+        if (!d?.state) return;
+        let current = true;
+        fetchText(`${base}/ride`, 'text/html')
+            .then((html) => { if (current) { setRide(html); setRideError(null); } })
+            .catch((e) => { if (current) setRideError(errorMessage(e)); });
+        return () => { current = false; };
+    }, [base, d?.state]);
+
     const run = async (fn: () => Promise<void>) => { setMessage(null); try { await fn(); } catch (e) { setMessage(errorMessage(e)); } };
 
     return (
@@ -47,8 +60,8 @@ export default function DocumentDetail() {
             <PageHeader title={d ? `${DOCUMENT_TYPES[d.documentType] ?? d.documentType} ${String(d.sequential).padStart(9, '0')}` : tr('Comprobante')} description={d?.accessKey}
                 actions={d && <div className="flex flex-wrap gap-2">
                     {!FINAL_STATES.has(d.state) && <Button variant="outline" onClick={() => run(async () => { await api.postEmpty(`${base}/retry`); setMessage(tr('Reintento encolado')); await doc.reload(); })}><RotateCw />{tr('Reintentar envío')}</Button>}
+                    {ride && <Button variant="outline" onClick={() => frame.current?.contentWindow?.print()}><Printer />{tr('Imprimir')}</Button>}
                     {d.state === 'AUTHORIZED' && <>
-                        <Button variant="outline" onClick={() => run(async () => setRide(await fetchText(`${base}/ride`, 'text/html')))}><Printer />RIDE</Button>
                         <Button variant="outline" onClick={() => run(() => downloadBinary(`${base}/ride.pdf`, `${d.accessKey}.pdf`, 'application/pdf'))}><FileDown />PDF</Button>
                         <Button variant="outline" onClick={() => run(async () => downloadText(await fetchText(`${base}/xml?kind=XML_AUTHORIZED`, 'application/xml'), `${d.accessKey}.xml`, 'application/xml'))}><FileCode2 />XML</Button>
                         <Button variant="outline" onClick={() => { setTo(''); setMailing(true); }}><Mail />{tr('Enviar por correo')}</Button>
@@ -60,28 +73,31 @@ export default function DocumentDetail() {
                 <Field label={tr('Destinatario (vacío: el correo del comprobante)')}><Input type="email" value={to} onChange={(e) => setTo(e.target.value)} maxLength={254} /></Field>
             </FormDialog>
             <QueryState loading={doc.loading && !d} error={doc.error} onRetry={doc.reload}>
-                {d && <div className="grid gap-4 md:grid-cols-2">
-                    <Card>
-                        <CardHeader><CardTitle className="flex gap-2 text-sm"><StatusBadge value={d.state} /><StatusBadge value={d.taxStatus} /></CardTitle></CardHeader>
-                        <CardContent>
-                            <Row label={tr('Ambiente')}>{d.environment === 2 ? tr('Producción') : tr('Pruebas')}</Row>
-                            <Row label={tr('Total')}>{money(d.total)}</Row>
-                            <Row label={tr('Creado')}>{dateTime(d.createdAt)}</Row>
-                            <Row label={tr('Autorización')}>{d.authorizationNumber ?? '—'}</Row>
-                            <Row label={tr('Autorizado')}>{dateTime(d.authorizedAt)}</Row>
-                            {d.lastError && <Alert variant="destructive" className="mt-2">{d.lastError}</Alert>}
-                        </CardContent>
-                    </Card>
-                    {d.state === 'AUTHORIZED' && <VoidCard base={base} />}
+                {d && <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+                    <div className="order-2 overflow-hidden rounded-xl border bg-white lg:order-1">
+                        {/* Sin scripts: el HTML del backend no puede ejecutar nada; mismo origen solo para medir su alto e imprimir. */}
+                        {ride ? <iframe ref={frame} title={tr('Vista de la factura')} sandbox="allow-same-origin allow-modals" srcDoc={ride} className="block w-full" style={{ height: rideHeight }}
+                            onLoad={() => setRideHeight(frame.current?.contentDocument?.body.scrollHeight ? frame.current.contentDocument.body.scrollHeight + 48 : 900)} />
+                            : <p className="p-6 text-sm text-neutral-500">{rideError ?? t('loading')}</p>}
+                    </div>
+                    <div className="order-1 grid gap-4 lg:order-2">
+                        <Card>
+                            <CardHeader>
+                                <CardTitle className="text-3xl font-bold tracking-tight">{money(d.total)}</CardTitle>
+                                <div className="flex gap-2"><StatusBadge value={d.state} /><StatusBadge value={d.taxStatus} /></div>
+                            </CardHeader>
+                            <CardContent>
+                                <Row label={tr('Ambiente')}>{d.environment === 2 ? tr('Producción') : tr('Pruebas')}</Row>
+                                <Row label={tr('Creado')}>{dateTime(d.createdAt)}</Row>
+                                <Row label={tr('Autorizado')}>{dateTime(d.authorizedAt)}</Row>
+                                <Row label={tr('Autorización')}>{d.authorizationNumber ?? '—'}</Row>
+                                {d.lastError && <Alert variant="destructive" className="mt-2">{d.lastError}</Alert>}
+                            </CardContent>
+                        </Card>
+                        {d.state === 'AUTHORIZED' && <VoidCard base={base} />}
+                    </div>
                 </div>}
             </QueryState>
-            <Dialog open={ride !== null} onOpenChange={(o) => { if (!o) setRide(null); }}>
-                <DialogContent className="max-w-4xl">
-                    <DialogHeader><DialogTitle>RIDE</DialogTitle></DialogHeader>
-                    {/* sandbox sin scripts: el HTML del backend se muestra aislado del origen de la app */}
-                    <iframe title="RIDE" sandbox="allow-modals" srcDoc={ride ?? ''} className="h-[70vh] w-full rounded border bg-white" />
-                </DialogContent>
-            </Dialog>
         </>
     );
 }

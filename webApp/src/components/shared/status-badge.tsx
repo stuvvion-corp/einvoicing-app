@@ -20,7 +20,7 @@ const MAP: Record<string, [string, Tone]> = {
     TERMINATED: [tr('Desvinculado'), 'muted'], CALCULATED: [tr('Calculado'), 'warning'],
     PRESENT: [tr('Presente'), 'success'], LATE: [tr('Atraso'), 'warning'], ABSENT: [tr('Ausente'), 'danger'], INCOMPLETE: [tr('Incompleto'), 'warning'],
     HOLIDAY: [tr('Feriado'), 'neutral'], REST_DAY: [tr('Descanso'), 'muted'], NO_SCHEDULE: [tr('Sin jornada'), 'muted'], ON_LEAVE: [tr('Permiso'), 'neutral'],
-    ACTIVE: [tr('Activo'), 'success'], SUSPENDED: [tr('Suspendido'), 'danger'], RETIRED: [tr('Retirada'), 'muted'],
+    ACTIVE: [tr('Activo'), 'success'], ARCHIVED: [tr('Archivado'), 'muted'], SUSPENDED: [tr('Suspendido'), 'danger'], RETIRED: [tr('Retirada'), 'muted'],
     TRIAL: [tr('Prueba'), 'warning'], PAST_DUE: [tr('En mora'), 'warning'], CANCELED: [tr('Cancelada'), 'muted'],
     DRAFT: [tr('Borrador'), 'muted'], PUBLISHED: [tr('Publicada'), 'success'],
     ISSUED: [tr('Emitida'), 'warning'], PAID: [tr('Pagada'), 'success'], VOID: [tr('Anulada'), 'danger'],
