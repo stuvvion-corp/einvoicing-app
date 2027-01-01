@@ -14,6 +14,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { useApi } from '@/hooks/use-api';
 import { useSriConsult } from '@/hooks/use-sri-consult';
+import { useSriExtension } from '@/hooks/use-sri-extension';
 import { api, errorMessage } from '@/lib/api';
 import { date, money } from '@/lib/format';
 import { DOCUMENT_TYPES, downloadBinary } from '@/lib/invoicing';
@@ -47,13 +48,13 @@ export default function Purchases() {
     const [error, setError] = useState<string | null>(null);
     const [removing, setRemoving] = useState<Received | null>(null);
 
-    const importAll = async (items: { label: string; body: () => Promise<{ xml: string } | { accessKey: string }> }[]) => {
+    const importAll = async (items: { label: string; body: () => Promise<{ xml: string } | { accessKey: string }> }[], issuerId = filter.issuerId) => {
         setBusy(true);
         setLog([]);
         for (const item of items) {
             let line: string;
             try {
-                const r = await api.post<Imported>('api/v1/purchases', { issuerId: filter.issuerId, ...(await item.body()) });
+                const r = await api.post<Imported>('api/v1/purchases', { issuerId, ...(await item.body()) });
                 line = r.pending ? `${item.label}: ${tr('en cola, se descargará cuando el SRI responda')}` : r.imported ? `${item.label}: ${tr('importado {n} de {s}', { n: r.number ?? '', s: r.supplier ?? '' })}` : `${item.label}: ${tr('ya estaba')}`;
             } catch (e) { line = `${item.label}: ${errorMessage(e)}`; }
             setLog((l) => [...l, line]);
@@ -79,6 +80,20 @@ export default function Purchases() {
         const items = [...xml.map((f) => ({ label: f.name, body: async () => ({ xml: await f.text() }) })), ...(reports.length ? byKeys(reports.join('\n')) : [])];
         if (xml.length) { setError(null); await importAll(items); } else importKeys(items as ReturnType<typeof byKeys>);
     };
+
+    // Claves que trae la extensión «Sincronizar SRI», agrupadas por RUC.
+    useSriExtension(async (batches) => {
+        const issuers = await api.get<{ id: string; taxId: string }[]>('api/v1/issuers');
+        const summary: string[] = [];
+        for (const { ruc, keys } of batches) {
+            const issuer = issuers.find((i) => i.taxId === ruc);
+            if (!issuer) { summary.push(tr('{n}: no hay un emisor con ese RUC', { n: ruc })); continue; }
+            await importAll(byKeys(keys.join('\n')), issuer.id);
+            summary.push(tr('{n}: {s} comprobantes procesados', { n: ruc, s: String(keys.length) }));
+        }
+        setLog((l) => [...l, ...summary]);
+        return summary.join(' · ');
+    });
 
     const sri = useSriConsult((summary) => {
         setLog([summary]);
