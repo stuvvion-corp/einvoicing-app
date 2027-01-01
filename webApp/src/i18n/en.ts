@@ -632,4 +632,6 @@ export const en = {
     'Precio sin IVA': 'Price before VAT',
     'Agregar lista de precio': 'Add price list',
     'Precio con IVA (PVP)': 'Price with VAT',
+    '{n}: no hay un emisor con ese RUC': '{n}: there is no issuer with that RUC',
+    '{n}: {s} comprobantes procesados': '{n}: {s} vouchers processed',
 } as const;
