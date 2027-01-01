@@ -14,7 +14,11 @@ import { DECIMAL, VAT_RATES, previewTotals } from '@/lib/invoicing';
 import type { CatalogItem } from '@/lib/invoicing-types';
 import { organizationName } from '@/lib/sso';
 import { tr } from '@/i18n/tr';
+import { toDetails, toForm, validDetails } from './catalog-details-model';
 import { shrinkImage } from './catalog-image';
+import { ProductDetails } from './product-details';
+
+const VAT_PERCENT: Record<string, number> = { FIVE: 5, TWELVE: 12, THIRTEEN: 13, FOURTEEN: 14, FIFTEEN: 15 };
 
 export const KINDS: Record<string, string> = { PRODUCT: tr('Producto'), SERVICE: tr('Servicio') };
 
@@ -24,6 +28,9 @@ export function ProductSheet({ item, onClose, onSaved }: { item: CatalogItem | n
         code: item?.code ?? '', name: item?.name ?? '', description: item?.description ?? '', kind: item?.kind ?? 'PRODUCT',
         unitPrice: item ? String(item.unitPrice) : '', vatRate: item?.vatRate ?? 'FIFTEEN',
     });
+    const [details, setDetails] = useState(() => toForm(item?.details));
+    // Se escribe el PVP y se despeja el neto; null = se muestra el calculado.
+    const [pvp, setPvp] = useState<string | null>(null);
     // undefined = sin cambios; '' = quitar; base64 = nueva.
     const [image, setImage] = useState<string | undefined>(undefined);
     const stored = useApi<{ image: string; type: string }>(item?.hasImage ? `api/v1/catalog/${encodeURIComponent(item.id)}/image` : null, { v: item?.updatedAt });
@@ -34,7 +41,9 @@ export function ProductSheet({ item, onClose, onSaved }: { item: CatalogItem | n
     const preview = image !== undefined ? (image ? `data:image/jpeg;base64,${image}` : null)
         : stored.data ? `data:${stored.data.type};base64,${stored.data.image}` : null;
     const priceOk = DECIMAL.test(f.unitPrice);
-    const valid = (!item || !!f.code.trim()) && !!f.name.trim() && priceOk;
+    const valid = (!item || !!f.code.trim()) && !!f.name.trim() && priceOk && validDetails(details);
+    const rate = 1 + (VAT_PERCENT[f.vatRate] ?? 0) / 100;
+    const priceWithVat = pvp ?? (priceOk ? (Number(f.unitPrice) * rate).toFixed(2) : '');
     // Mismo cálculo que la factura.
     const totals = priceOk && DECIMAL.test(quantity)
         ? previewTotals([{ mainCode: 'X', description: 'X', quantity, unitPrice: f.unitPrice, discount: '0', vat: f.vatRate }]) : null;
@@ -49,7 +58,7 @@ export function ProductSheet({ item, onClose, onSaved }: { item: CatalogItem | n
         setBusy(true); setError(null);
         try {
             // unitPrice como número JSON exacto (BigDecimal en el backend)
-            const body = { code: f.code.trim(), name: f.name.trim(), description: f.description.trim(), kind: f.kind, unitPrice: Number(f.unitPrice), vatRate: f.vatRate, image };
+            const body = { code: f.code.trim(), name: f.name.trim(), description: f.description.trim(), kind: f.kind, unitPrice: Number(f.unitPrice), vatRate: f.vatRate, image, details: toDetails(details) };
             if (item) await api.put(`api/v1/catalog/${encodeURIComponent(item.id)}`, body); else await api.post('api/v1/catalog', { ...body, companyName: await organizationName() });
             await onSaved();
             onClose();
@@ -80,11 +89,16 @@ export function ProductSheet({ item, onClose, onSaved }: { item: CatalogItem | n
                                 </div>
                             </div>
                             <div className="grid grid-cols-2 gap-3 border-t pt-4">
-                                <Field label={tr('Precio unitario (sin IVA)')}><Input inputMode="decimal" placeholder="0.00" value={f.unitPrice} onChange={(e) => setF({ ...f, unitPrice: e.target.value.trim() })} /></Field>
-                                <Field label={tr('IVA')}><NativeSelect value={f.vatRate} onChange={(e) => setF({ ...f, vatRate: e.target.value })}>{Object.entries(VAT_RATES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</NativeSelect></Field>
+                                <Field label={tr('Precio unitario (sin IVA)')}><Input inputMode="decimal" placeholder="0.00" value={f.unitPrice} onChange={(e) => { setPvp(null); setF({ ...f, unitPrice: e.target.value.trim() }); }} /></Field>
+                                <Field label={tr('Precio con IVA (PVP)')}><Input inputMode="decimal" placeholder="0.00" value={priceWithVat} onChange={(e) => {
+                                    const v = e.target.value.trim(); setPvp(v);
+                                    setF({ ...f, unitPrice: DECIMAL.test(v) ? String(Number((Number(v) / rate).toFixed(6))) : '' });
+                                }} /></Field>
+                                <Field label={tr('IVA')}><NativeSelect value={f.vatRate} onChange={(e) => { setPvp(null); setF({ ...f, vatRate: e.target.value }); }}>{Object.entries(VAT_RATES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</NativeSelect></Field>
                                 <Field label={tr('Tipo')}><NativeSelect value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}>{Object.entries(KINDS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</NativeSelect></Field>
                                 <Field label={tr('Código')}><Input value={f.code} maxLength={25} placeholder={item ? undefined : tr('Automático')} onChange={(e) => setF({ ...f, code: e.target.value })} /></Field>
                             </div>
+                            <ProductDetails value={details} onChange={setDetails} />
                         </div>
                         <aside className="grid content-start gap-4 border-t bg-muted/40 p-4 md:border-t-0 md:border-l">
                             <h3 className="text-base font-semibold">{tr('Vista previa')}</h3>
