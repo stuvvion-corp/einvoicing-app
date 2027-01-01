@@ -37,7 +37,13 @@ export interface Contact {
     id: string; kind: string; idType: string; identification: string; legalName: string; tradeName?: string | null;
     email?: string | null; phone?: string | null; address?: string | null; active: boolean;
 }
-export interface CatalogItem { id: string; code: string; name: string; kind: string; unitPrice: Amount; vatRate: string; active: boolean; description?: string | null; hasImage?: boolean; updatedAt?: string | null }
+export interface CatalogDetails {
+    auxiliaryCode?: string | null; barcode?: string | null; slug?: string | null; category?: string | null; subcategory?: string | null;
+    brand?: string | null; businessLine?: string | null; tags: string[]; unit: string; purchaseUnit?: string | null; purchaseFactor?: Amount | null;
+    quantityDecimals: number; standardCost?: Amount | null; marginPct?: Amount | null; minimumPrice?: Amount | null; allowPriceChange: boolean;
+    allowDiscount: boolean; maxDiscountPct?: Amount | null; priceLists: Array<{ name: string; price: Amount }>;
+}
+export interface CatalogItem { details?: CatalogDetails; id: string; code: string; name: string; kind: string; unitPrice: Amount; vatRate: string; active: boolean; description?: string | null; hasImage?: boolean; updatedAt?: string | null }
 export interface Page<T> { items: T[]; total: number }
 
 export interface ContingencyStatus {
