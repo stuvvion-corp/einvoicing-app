@@ -573,7 +573,6 @@ export const en = {
   'Cuenta': 'Account',
   'El archivo admite hasta 2 MB.': 'Files can be up to 2 MB.',
   'Importar Excel': 'Import Excel',
-  '1. Descarga la plantilla. 2. Llénala en Excel. 3. Súbela aquí.': '1. Download the template. 2. Fill it in Excel. 3. Upload it here.',
   'Importar catálogo': 'Import catalog',
   'Cédula o RUC': 'National ID or RUC',
   'Agregar a {n}': 'Add to {n}',
@@ -634,4 +633,9 @@ export const en = {
     'Precio con IVA (PVP)': 'Price with VAT',
     '{n}: no hay un emisor con ese RUC': '{n}: there is no issuer with that RUC',
     '{n}: {s} comprobantes procesados': '{n}: {s} vouchers processed',
+    'Usa un archivo .xlsx o .csv.': 'Use an .xlsx or .csv file.',
+    'Llena la plantilla y súbela para cargar varios registros a la vez.': 'Fill in the template and upload it to add many records at once.',
+    'Arrastra tu archivo aquí': 'Drag your file here',
+    'o haz clic para buscarlo (.xlsx o .csv, máx. 2 MB)': 'or click to browse (.xlsx or .csv, 2 MB max)',
+    'Seleccionar archivo': 'Select file',
 } as const;
